@@ -1,0 +1,3 @@
+# Vendored signed DuckDB Parquet extension
+
+`parquet.duckdb_extension.wasm` is the signed DuckDB core Parquet extension for DuckDB 1.4.3, WASM exception handling target (`wasm_eh`), used with `@duckdb/duckdb-wasm` 1.32.0. Upstream is `https://extensions.duckdb.org/v1.4.3/wasm_eh/parquet.duckdb_extension.wasm`. Expected SHA-256: `22765c8f7dc741cda2b571a66ac7bb355295d7d69a6c37e5315b265672984f55`. DuckDB is distributed under the MIT license; see the bundled license. The browser loads the extension from the same origin with automatic loading disabled and the standard signature check enabled. Review and update the core and extension pins together; an incompatible or invalid module fails to load rather than fetching code from another origin.

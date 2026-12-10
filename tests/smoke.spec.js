@@ -1,0 +1,81 @@
+import {test,expect,devices} from '@playwright/test';
+import fs from 'node:fs';
+const manifest=JSON.parse(fs.readFileSync('data/manifest.json','utf8'));
+const count=new Intl.NumberFormat('he-IL').format(manifest.natural.rowCount);
+const capture=process.env.DATA_GAMES_SCREENSHOTS;
+const shot=(page,name)=>capture?page.screenshot({path:`${capture}/${name}.png`,fullPage:true,animations:'disabled'}):Promise.resolve();
+test('real snapshots: search, table, wiki, and persisted dashboard',async ({page})=>{
+ const errors=[],external=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:4173/')&&!r.url().startsWith('blob:'))external.push(r.url());});
+ await page.goto('/');
+ await expect(page.getByText(`${count} יישובים`)).toBeVisible({timeout:20000});
+ await page.getByRole('searchbox').fill('ירושלים');
+ await expect(page.getByText('יישוב אחד')).toBeVisible();
+ await page.getByRole('button',{name:'הצגת טבלה'}).click();
+ await expect(page.getByRole('button',{name:'ירושלים'})).toBeVisible();
+ await page.getByRole('button',{name:'ירושלים'}).click();
+ await expect(page.locator('.leaflet-popup')).toContainText('ירושלים');
+ await page.getByRole('button',{name:'שמירת תצוגה בלוח'}).click();
+ await page.getByRole('link',{name:'צפיות בוויקיפדיה'}).click();
+ await expect(page.getByText('30 ימים · 2 ערכים')).toBeVisible();
+ await page.getByRole('button',{name:'הצגת טבלה'}).click();
+ await expect(page.getByRole('columnheader',{name:'ירושלים'})).toBeVisible();
+ if(manifest.wiki.latestCommon==='2026-12-08'){
+  const cells=page.getByRole('row').filter({hasText:'08/12/26'}).getByRole('cell');
+  await expect(cells.nth(1)).toHaveText('371');
+ }
+ await page.getByRole('button',{name:'שמירת תצוגה בלוח'}).click();
+ await page.getByRole('link',{name:'הלוח שלי'}).click();
+ await expect(page.locator('article.compact')).toHaveCount(2);
+ await page.reload();
+ await expect(page.locator('article.compact')).toHaveCount(2);
+ await expect(page.getByRole('img',{name:/גרף צפיות/})).toBeVisible();
+ await expect(page.locator('.leaflet-tile-pane')).toBeAttached();
+ await page.locator('.leaflet-overlay-pane .place-dot').first().waitFor({state:'visible'});
+ await page.locator('.leaflet-overlay-pane .place-dot').first().click();
+ await expect(page.locator('.leaflet-popup')).toContainText('ירושלים');
+ await page.locator('.leaflet-popup-close-button').click();
+ await shot(page,'data-games-dashboard-desktop');
+ expect(errors).toEqual([]);expect(external).toEqual([]);
+});
+
+test('Android-size viewport: navigation, range, country and no horizontal page scroll',async ({browser})=>{
+ const ctx = await browser.newContext({...devices['Pixel 7'],deviceScaleFactor:1,viewport:{width:390,height:844}});
+ const page=await ctx.newPage();
+ const noOverflow=async()=>expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+ const nav=async(name)=>{await page.getByRole('button',{name:'פתיחת תפריט'}).tap();await page.getByRole('link',{name,exact:true}).tap();};
+ await page.goto('http://127.0.0.1:4173/');
+ await expect(page.getByText(`${count} יישובים`)).toBeVisible({timeout:16000});
+ await page.locator('.leaflet-overlay-pane path').last().waitFor({state:'attached'});
+ await noOverflow();await shot(page,'data-games-map-mobile');
+ await page.getByRole('combobox',{name:'מדינה'}).selectOption('Japan');
+ await expect.poll(()=>page.locator('.caption').innerText()).toMatch(/\d+ יישובים/);
+ await expect(page.getByText(`${count} יישובים`)).toHaveCount(0);
+ await page.getByRole('button',{name:'שמירת תצוגה בלוח'}).tap();
+ await nav('צפיות בוויקיפדיה');
+ await expect(page.getByText('30 ימים · 2 ערכים')).toBeVisible();
+ await page.getByText('ים המלח',{exact:true}).tap();
+ await expect(page.getByRole('checkbox',{name:'הירח',exact:true})).toBeDisabled();
+ await expect(page.getByText('30 ימים · 3 ערכים')).toBeVisible();
+ const rangeStart=new Date(Date.parse(manifest.wiki.latestCommon)-7*864e5).toISOString().slice(0,10);
+ await page.getByLabel('מתאריך').fill(rangeStart);
+ await expect(page.getByText('8 ימים · 3 ערכים')).toBeVisible();
+ await noOverflow();await page.locator('canvas').waitFor();await page.getByRole('heading',{level:1}).tap();await expect(page.locator('.toast')).toHaveCount(0);await shot(page,'data-games-wiki-mobile');
+ await page.setViewportSize({width:320,height:780});await noOverflow();
+ await page.getByRole('button',{name:'פרטי המקור'}).tap();
+ await expect(page.getByText(/יום חסר אינו אפס/)).toBeVisible();
+ await page.getByRole('button',{name:'שמירת תצוגה בלוח'}).tap();
+ await nav('הלוח שלי');
+ await expect(page.locator('article.compact')).toHaveCount(2);
+ await noOverflow();await ctx.close();
+});
+
+test('a failed snapshot request can be retried',async({page})=>{
+ const failed=route=>route.abort();
+ await page.route('**/places-*.parquet',failed);
+ await page.goto('/');
+ await expect(page.getByText('לא הצלחנו לטעון את הנתונים')).toBeVisible({timeout:16000});
+ await expect(page.getByRole('button',{name:'שמירת תצוגה בלוח'})).toBeDisabled();
+ await page.unroute('**/places-*.parquet',failed);
+ await page.getByRole('button',{name:'טעינה מחדש'}).click();
+ await expect(page.getByText(`${count} יישובים`)).toBeVisible();
+});

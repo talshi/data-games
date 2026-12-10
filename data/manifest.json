@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "natural": {
+    "version": "5.1.2",
+    "landVersion": "4.1.0",
+    "rowCount": 1251,
+    "sha256": {
+      "places": "12050bad5d55156680dcac4377b4f8dc3368e82ff16da35bbdaf2f736de5a671",
+      "land": "2f11d6964487b0e573e5d4982634d2ac04226738b8cdc315654a952c968b8f26"
+    }
+  },
+  "wiki": {
+    "start": "2026-09-10",
+    "end": "2026-12-08",
+    "latest": "2026-12-08",
+    "latestCommon": "2026-12-08",
+    "rowCount": 720,
+    "missing": 0,
+    "sha256": "526ce901eab866d57b4ed8d22c0c13738b498ae5f8ee54a00c2a8fb7aec00870"
+  }
+}
