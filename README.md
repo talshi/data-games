@@ -1,6 +1,6 @@
 # Data Games
 
-Phase 1, version 0.1.0. A Hebrew, static data explorer. There is no remote application server, authentication system, analytics, or external browser-side API. GitHub Actions only handles data refresh and publishing after those features are enabled on a GitHub repository. Current handoff is local only.
+Phase 1, version 0.1.1. A Hebrew, static data explorer. There is no remote application server, authentication system, analytics, or external browser-side API. GitHub Actions only handles data refresh and publishing after those features are enabled on a GitHub repository. Current handoff is local only.
 
 ## Try the prebuilt preview
 
@@ -12,7 +12,7 @@ Requires Node 22 and Python 3.11+. Use `npm ci` then `npm run dev`; use `npm run
 
 ## Data and licenses
 
-- [Natural Earth populated places](https://www.naturalearthdata.com/downloads/50m-cultural-vectors/50m-populated-places/) v5.1.2 and [land polygons](https://www.naturalearthdata.com/downloads/110m-physical-vectors/110m-land/) v4.1.0, public domain. Place names, including alternate Hebrew names where provided, and country labels follow the source. The old low-resolution basemap is context, not a current or authoritative border map. Upgrade intentionally by reviewing the archive, version and checksum pins in `scripts/ingest/refresh.py`, then running `python scripts/ingest/refresh.py natural`.
+- [Natural Earth populated places](https://www.naturalearthdata.com/downloads/50m-cultural-vectors/50m-populated-places/) v5.1.2 and [land polygons](https://www.naturalearthdata.com/downloads/110m-physical-vectors/110m-land/) v4.1.0 and [country boundary lines](https://www.naturalearthdata.com/downloads/110m-cultural-vectors/110m-admin-0-boundary-lines/) v5.1.0, public domain. Boundary lines follow Natural Earth; disputed or uncertain segments are dashed. Place names, including alternate Hebrew names where provided, and country labels follow the source. The old low-resolution basemap is context, not a current or authoritative border map. Upgrade intentionally by reviewing the archive, version and checksum pins in `scripts/ingest/refresh.py`, then running `python scripts/ingest/refresh.py natural`.
 - [Wikimedia page views](https://doc.wikimedia.org/generated-data-platform/aqs/analytics-api/examples/page-metrics.html) data under [CC0](https://doc.wikimedia.org/generated-data-platform/aqs/analytics-api/documentation/access-policy.html). Hebrew Wikipedia, all access modes, user agent category, daily UTC buckets. These are uses of article pages, not people. A missing bucket is null; an actual reported zero is zero. The pipeline requests 90 days, ending two days before the current UTC date by default; the interface reports the most recent day observed across all eight articles. The list lives in `src/catalog/articles.json`.
 - DuckDB-WASM npm package 1.32.0 includes a 1.4.3 engine. Its separately shipped signed Parquet extension is pinned in `vendor/` (see notes there). Leaflet and Chart.js provide map and chart rendering; dataset files are queried locally through prepared SQL templates.
 

@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / 'data'
 PLACES = ('https://naturalearth.s3.amazonaws.com/50m_cultural/ne_50m_populated_places.zip', '5.1.2', '9022c3be867be79c44bd6fc6ff4dcc210e85ffee13b033bf4d1d87d83c9ee6b4')
 LAND = ('https://naturalearth.s3.amazonaws.com/110m_physical/ne_110m_land.zip', '4.1.0', '1926c621afd6ac67c3f36639bb1236134a48d82226dc675d3e3df53d02d2a3de')
+BORDERS = ('https://naturalearth.s3.amazonaws.com/110m_cultural/ne_110m_admin_0_boundary_lines_land.zip', '5.1.0', 'bb2954981570498a4b4344f8e83fa54caa5858e15e800094112407d2bd2f940d')
 WM = 'https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/he.wikipedia.org/all-access/user'
 TIME_LIMIT = 28
 
@@ -84,7 +85,13 @@ def natural(staging, agent):
     path.write_text(json.dumps({'type':'FeatureCollection','features':features}, separators=(',', ':'), allow_nan=False))
     if path.stat().st_size > 450_000:
         raise ValueError('Land layer exceeds size budget')
-    return {'version':PLACES[1], 'landVersion':LAND[1], 'rowCount':len(records), 'sha256':{'places':sha(path=staging/'places.parquet'), 'land':sha(path=path)}}
+    borders = stage_zip(BORDERS, staging / 'borders.zip', agent)
+    lines = [{'type':'Feature','properties':{'uncertain':sr.record.as_dict()['FEATURECLA']!='International boundary (verify)'},'geometry':sr.shape.__geo_interface__} for sr in borders.iterShapeRecords()]
+    border_path = staging / 'borders.geojson'
+    border_path.write_text(json.dumps({'type':'FeatureCollection','features':lines}, separators=(',', ':'), allow_nan=False))
+    if len(lines) < 100 or any(f['geometry']['type'] not in ('LineString','MultiLineString') for f in lines) or border_path.stat().st_size > 450_000:
+        raise ValueError('Invalid border layer')
+    return {'version':PLACES[1], 'landVersion':LAND[1], 'bordersVersion':BORDERS[1], 'rowCount':len(records), 'sha256':{'places':sha(path=staging/'places.parquet'), 'land':sha(path=path), 'borders':sha(path=border_path)}}
 
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -142,7 +149,7 @@ def main():
         files = []
         if a.source in ('all', 'natural'):
             new['natural'] = natural(temp, agent or 'DataGamesPreview/0.1')
-            files.extend(('places.parquet', 'land.geojson'))
+            files.extend(('places.parquet', 'land.geojson', 'borders.geojson'))
         if a.source in ('all', 'wiki'):
             new['wiki'] = wiki(temp, agent, end)
             if old.get('wiki', {}).get('latestCommon', '') > new['wiki']['latestCommon']:

@@ -15,10 +15,10 @@ const menu=icoButton('menu','פתיחת תפריט',()=>setMenu(!app.classList.c
 const header=el('header',{class:'mobile-bar'},brand(),menu);
 const shade=el('button',{class:'shade',type:'button','aria-label':'סגירת תפריט',onClick:()=>setMenu(false)});
 function release(){
- const dialog=el('dialog',{class:'release'},el('div',{class:'card-head'},el('h2',{text:'גרסה 0.1.0'}),icoButton('x','סגירה',()=>dialog.close())),el('ul',{},['מפת יישובים וטבלה עם סינון זהה','השוואת צפיות יומיות בוויקיפדיה העברית','שמירת תצוגות בדפדפן'].map(text=>el('li',{text}))));
+ const dialog=el('dialog',{class:'release'},el('div',{class:'card-head'},el('h2',{text:'גרסה 0.1.1'}),icoButton('x','סגירה',()=>dialog.close())),el('ul',{},['זום בגלילה ובמגע, נקודות בולטות יותר וגבולות מדינות ברורים במפה'].map(text=>el('li',{text}))));
  dialog.addEventListener('close',()=>dialog.remove());document.body.append(dialog);icons();dialog.showModal();
 }
-sidebar.append(brand(),nav,el('button',{class:'version',type:'button',onClick:release,text:'גרסה 0.1.0'}));
+sidebar.append(brand(),nav,el('button',{class:'version',type:'button',onClick:release,text:'גרסה 0.1.1'}));
 app.append(sidebar,header,shade,main,toasts);
 function setMenu(open){app.classList.toggle('menu-open',open);menu.setAttribute('aria-expanded',String(open));menu.setAttribute('aria-label',open?'סגירת תפריט':'פתיחת תפריט');}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&app.classList.contains('menu-open')){setMenu(false);menu.focus();}});

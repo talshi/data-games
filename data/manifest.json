@@ -3,10 +3,12 @@
   "natural": {
     "version": "5.1.2",
     "landVersion": "4.1.0",
+    "bordersVersion": "5.1.0",
     "rowCount": 1251,
     "sha256": {
       "places": "12050bad5d55156680dcac4377b4f8dc3368e82ff16da35bbdaf2f736de5a671",
-      "land": "2f11d6964487b0e573e5d4982634d2ac04226738b8cdc315654a952c968b8f26"
+      "land": "2f11d6964487b0e573e5d4982634d2ac04226738b8cdc315654a952c968b8f26",
+      "borders": "c728d8f5f57d6aa62ca19daf066b624732d5883bc439def4c51d2744f67c25f0"
     }
   },
   "wiki": {

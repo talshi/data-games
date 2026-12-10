@@ -14,7 +14,7 @@ class Snapshots(unittest.TestCase):
     def test_bundled_snapshot_matches_manifest(self):
         folder=refresh.OUT
         manifest=json.loads((folder/'manifest.json').read_text())
-        files={'places.parquet':manifest['natural']['sha256']['places'],'land.geojson':manifest['natural']['sha256']['land'],'pageviews.parquet':manifest['wiki']['sha256']}
+        files={'places.parquet':manifest['natural']['sha256']['places'],'land.geojson':manifest['natural']['sha256']['land'],'borders.geojson':manifest['natural']['sha256']['borders'],'pageviews.parquet':manifest['wiki']['sha256']}
         for name,checksum in files.items():
             self.assertEqual(hashlib.sha256((folder/name).read_bytes()).hexdigest(),checksum)
         cat=json.loads((refresh.ROOT/'src/catalog/articles.json').read_text())

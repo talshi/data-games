@@ -79,3 +79,32 @@ test('a failed snapshot request can be retried',async({page})=>{
  await page.getByRole('button',{name:'טעינה מחדש'}).click();
  await expect(page.getByText(`${count} יישובים`)).toBeVisible();
 });
+
+test('country boundaries, mouse-wheel zoom, and touch pinch zoom',async({page,browser})=>{
+ const map=page.locator('.leaflet-container');
+ const border=map.locator('.country-border').first();
+ await page.goto('/');
+ await border.waitFor({state:'attached',timeout:18000});
+ const feature=map.locator('.place-dot').first();
+ await feature.waitFor({state:'attached'});
+ expect(await map.locator('.country-border').count()).toBeGreaterThan(300);
+ expect(await map.locator('.country-border[stroke-dasharray]').count()).toBeGreaterThan(0);
+ let before=await border.getAttribute('d');
+ await map.hover();for(let i=0;i<4;i++){await page.mouse.wheel(0,-210);await page.waitForTimeout(120);}
+ await expect.poll(()=>border.getAttribute('d')).not.toBe(before);
+ await expect.poll(()=>feature.evaluate(e=>e.getBBox().width)).toBeGreaterThanOrEqual(13);
+ const context=await browser.newContext({...devices['Pixel 7'],deviceScaleFactor:1,viewport:{width:390,height:844}});
+ try{
+  const p=await context.newPage();await p.goto('http://127.0.0.1:4173/');
+  const m=p.locator('.leaflet-container');const point=m.locator('.place-dot').first();
+  await point.waitFor({state:'attached',timeout:18000});
+  const edge=m.locator('.country-border').first();await edge.waitFor({state:'attached'});
+  const start=await edge.getAttribute('d');
+  const {x,y,width,height}=await m.boundingBox();const cx=x+width/2,cy=y+height*.45;
+  const cdp=await context.newCDPSession(p);
+  const touch=(type,d)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:d?[{x:cx-d,y:cy,id:0},{x:cx+d,y:cy,id:1}]:[]});
+  await touch('touchStart',34);for(const d of [47,65,80,102,130])await touch('touchMove',d);await touch('touchEnd',0);
+  await expect.poll(()=>edge.getAttribute('d')).not.toBe(start);
+  await shot(p,'data-games-map-v0.1.1-mobile');
+ }finally{await context.close();}
+});
