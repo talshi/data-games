@@ -17,11 +17,19 @@ from urllib.request import Request, urlopen
 import duckdb
 import shapefile
 
+if __package__:
+    from .geography import export_cities, export_countries
+else:
+    from geography import export_cities, export_countries
+
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / 'data'
 PLACES = ('https://naturalearth.s3.amazonaws.com/50m_cultural/ne_50m_populated_places.zip', '5.1.2', '9022c3be867be79c44bd6fc6ff4dcc210e85ffee13b033bf4d1d87d83c9ee6b4')
 LAND = ('https://naturalearth.s3.amazonaws.com/110m_physical/ne_110m_land.zip', '4.1.0', '1926c621afd6ac67c3f36639bb1236134a48d82226dc675d3e3df53d02d2a3de')
 BORDERS = ('https://naturalearth.s3.amazonaws.com/110m_cultural/ne_110m_admin_0_boundary_lines_land.zip', '5.1.0', 'bb2954981570498a4b4344f8e83fa54caa5858e15e800094112407d2bd2f940d')
+COUNTRIES = ('https://naturalearth.s3.amazonaws.com/110m_cultural/ne_110m_admin_0_countries.zip', '5.1.1', '0f243aeac8ac6cf26f0417285b0bd33ac47f1b5bdb719fd3e0df37d03ea37110')
+CITIES_FILE = 'panda-cities-v1.json'
+COUNTRIES_FILE = 'countries-110m-v1.geojson'
 WM = 'https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/he.wikipedia.org/all-access/user'
 TIME_LIMIT = 28
 
@@ -66,7 +74,7 @@ def write_parquet(path, table_def, rows, query):
 
 def natural(staging, agent):
     points = stage_zip(PLACES, staging / 'places.zip', agent)
-    records = []
+    records, attributes = [], {}
     for sr in points.iterShapeRecords():
         d = sr.record.as_dict()
         lng, lat = sr.shape.points[0]
@@ -74,6 +82,7 @@ def natural(staging, agent):
         if row[0] < 1 or not all(row[i] for i in (1, 3)) or not (-90 <= lat <= 90 and -180 <= lng <= 180):
             raise ValueError('Invalid place record')
         records.append(row)
+        attributes[row[0]] = (d['SCALERANK'], d['ADM0CAP'], d['ISO_A2'], d['FEATURECLA'])
     if len(records) < 1_000 or len({r[0] for r in records}) != len(records):
         raise ValueError('Too few places or duplicate IDs')
     write_parquet(staging / 'places.parquet', 'id BIGINT, name VARCHAR, name_he VARCHAR, country VARCHAR, lat DOUBLE, lon DOUBLE', records, 'SELECT * FROM records ORDER BY id')
@@ -91,7 +100,16 @@ def natural(staging, agent):
     border_path.write_text(json.dumps({'type':'FeatureCollection','features':lines}, separators=(',', ':'), allow_nan=False))
     if len(lines) < 100 or any(f['geometry']['type'] not in ('LineString','MultiLineString') for f in lines) or border_path.stat().st_size > 450_000:
         raise ValueError('Invalid border layer')
-    return {'version':PLACES[1], 'landVersion':LAND[1], 'bordersVersion':BORDERS[1], 'rowCount':len(records), 'sha256':{'places':sha(path=staging/'places.parquet'), 'land':sha(path=path), 'borders':sha(path=border_path)}}
+    city_path = staging / CITIES_FILE
+    city_count = export_cities(city_path, staging / 'places.parquet', attributes, PLACES[1])
+    country_path = staging / COUNTRIES_FILE
+    with stage_zip(COUNTRIES, staging / 'countries.zip', agent) as countries:
+        country_count = export_countries(country_path, countries)
+    return {'version':PLACES[1], 'landVersion':LAND[1], 'bordersVersion':BORDERS[1], 'rowCount':len(records),
+            'sha256':{'places':sha(staging/'places.parquet'), 'land':sha(path), 'borders':sha(border_path)},
+            'exports':{'cities':{'file':CITIES_FILE, 'rowCount':city_count, 'sha256':sha(city_path)},
+                       'countries':{'file':COUNTRIES_FILE, 'version':COUNTRIES[1], 'featureCount':country_count,
+                                    'sha256':sha(country_path)}}}
 
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -149,7 +167,7 @@ def main():
         files = []
         if a.source in ('all', 'natural'):
             new['natural'] = natural(temp, agent or 'DataGamesPreview/0.1')
-            files.extend(('places.parquet', 'land.geojson', 'borders.geojson'))
+            files.extend(('places.parquet', 'land.geojson', 'borders.geojson', CITIES_FILE, COUNTRIES_FILE))
         if a.source in ('all', 'wiki'):
             new['wiki'] = wiki(temp, agent, end)
             if old.get('wiki', {}).get('latestCommon', '') > new['wiki']['latestCommon']:

@@ -128,3 +128,19 @@ test('clusters account for every match and reveal pins when tapped',async ({page
  await selector.locator('.place-dot').click();
  await expect(page.locator('.leaflet-popup')).toBeVisible();
 });
+
+test('versioned geography exports are optional static assets', async ({page, request}) => {
+ const downloads=[];
+ page.on('request', r=>{if(new URL(r.url()).pathname.startsWith('/data/')) downloads.push(r.url());});
+ await page.goto('/');
+ await expect(page.getByText(`${count} יישובים`)).toBeVisible({timeout:20000});
+ await page.getByRole('button',{name:'גרסה 0.1.3'}).click();
+ await expect(page.getByRole('dialog')).toContainText('נוספו קובצי נתונים למשחקי גאוגרפיה');
+ await shot(page,'data-games-v0.1.3-release');
+ expect(downloads).toEqual([]);
+ for(const {file} of Object.values(manifest.natural.exports)){
+  const response=await request.get(`/data/${file}`);
+  expect(response.ok()).toBeTruthy();
+  expect(await response.body()).toEqual(fs.readFileSync(`data/${file}`));
+ }
+});
