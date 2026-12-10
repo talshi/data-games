@@ -10,6 +10,7 @@ mkdirSync(notices,{recursive:true});
 for (const [path,name] of [
   ['vendor/LICENSE.duckdb','DuckDB.txt'],
   ['node_modules/leaflet/LICENSE','Leaflet.txt'],
+  ['vendor/LICENSE.leaflet-markercluster','Leaflet-MarkerCluster.txt'],
   ['node_modules/chart.js/LICENSE.md','Chart.js.txt'],
   ['node_modules/lucide/LICENSE','Lucide.txt'],
   ['node_modules/apache-arrow/LICENSE.txt','Apache-Arrow.txt'],

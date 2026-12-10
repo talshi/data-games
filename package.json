@@ -1,6 +1,6 @@
 {
   "name": "data-games",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "",
   "directories": {
     "test": "tests"
@@ -19,6 +19,7 @@
     "@duckdb/duckdb-wasm": "1.32.0",
     "chart.js": "4.5.1",
     "leaflet": "1.9.4",
+    "leaflet.markercluster": "2.0.0",
     "lucide": "0.577.0"
   },
   "devDependencies": {

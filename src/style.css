@@ -6,3 +6,6 @@
 .source-note{font-size:.8rem;color:var(--sub);margin:1px 0 4px;max-width:38ch}.date-field input:invalid{border-color:#9e4034}
 
 .map.leaflet-container{background:#e5efed}.map .leaflet-control-attribution{font-size:10px}.screen-head+.surface>.card-head h2:only-of-type{font-size:1rem}
+
+.map-cluster{display:grid;place-items:center;box-sizing:border-box;border:2px solid #f5fffc;border-radius:50%;color:white;background:#14695e;font:700 12px/1 system-ui,sans-serif;box-shadow:0 0 0 2px #14695e44}.map-cluster:is(:hover,:focus-visible){background:#0c5148}.place-dot{display:grid;place-items:center}.place-dot::before{content:'';width:14px;height:14px;border-radius:50%;background:#098074;border:2px solid white;box-shadow:0 0 1px #34574b}.cluster-hint{position:absolute;z-index:600;top:10px;right:10px;max-width:55%;border-radius:5px;padding:4px 7px;background:#fffc;color:#274c45;font:600 11px/1.4 system-ui,sans-serif;text-align:right;direction:rtl;pointer-events:none}
+.map .leaflet-marker-icon.map-cluster,.map .leaflet-marker-icon.place-dot{display:grid;place-items:center}

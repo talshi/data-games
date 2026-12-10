@@ -30,8 +30,8 @@ test('real snapshots: search, table, wiki, and persisted dashboard',async ({page
  await expect(page.locator('article.compact')).toHaveCount(2);
  await expect(page.getByRole('img',{name:/גרף צפיות/})).toBeVisible();
  await expect(page.locator('.leaflet-tile-pane')).toBeAttached();
- await page.locator('.leaflet-overlay-pane .place-dot').first().waitFor({state:'visible'});
- await page.locator('.leaflet-overlay-pane .place-dot').first().click();
+ await page.locator('.leaflet-marker-pane .place-dot').first().waitFor({state:'visible'});
+ await page.locator('.leaflet-marker-pane .place-dot').first().click();
  await expect(page.locator('.leaflet-popup')).toContainText('ירושלים');
  await page.locator('.leaflet-popup-close-button').click();
  await shot(page,'data-games-dashboard-desktop');
@@ -45,8 +45,8 @@ test('Android-size viewport: navigation, range, country and no horizontal page s
  const nav=async(name)=>{await page.getByRole('button',{name:'פתיחת תפריט'}).tap();await page.getByRole('link',{name,exact:true}).tap();};
  await page.goto('http://127.0.0.1:4173/');
  await expect(page.getByText(`${count} יישובים`)).toBeVisible({timeout:16000});
- await page.locator('.leaflet-overlay-pane path').last().waitFor({state:'attached'});
- await noOverflow();await shot(page,'data-games-map-mobile');
+ await page.locator('.map-cluster').last().waitFor({state:'attached'});
+ await noOverflow();await shot(page,'data-games-map-v0.1.2-mobile');
  await page.getByRole('combobox',{name:'מדינה'}).selectOption('Japan');
  await expect.poll(()=>page.locator('.caption').innerText()).toMatch(/\d+ יישובים/);
  await expect(page.getByText(`${count} יישובים`)).toHaveCount(0);
@@ -85,18 +85,17 @@ test('country boundaries, mouse-wheel zoom, and touch pinch zoom',async({page,br
  const border=map.locator('.country-border').first();
  await page.goto('/');
  await border.waitFor({state:'attached',timeout:18000});
- const feature=map.locator('.place-dot').first();
- await feature.waitFor({state:'attached'});
+ await map.locator('.map-cluster').first().waitFor({state:'attached'});
  expect(await map.locator('.country-border').count()).toBeGreaterThan(300);
  expect(await map.locator('.country-border[stroke-dasharray]').count()).toBeGreaterThan(0);
  let before=await border.getAttribute('d');
  await map.hover();for(let i=0;i<4;i++){await page.mouse.wheel(0,-210);await page.waitForTimeout(120);}
  await expect.poll(()=>border.getAttribute('d')).not.toBe(before);
- await expect.poll(()=>feature.evaluate(e=>e.getBBox().width)).toBeGreaterThanOrEqual(13);
+
  const context=await browser.newContext({...devices['Pixel 7'],deviceScaleFactor:1,viewport:{width:390,height:844}});
  try{
   const p=await context.newPage();await p.goto('http://127.0.0.1:4173/');
-  const m=p.locator('.leaflet-container');const point=m.locator('.place-dot').first();
+  const m=p.locator('.leaflet-container');const point=m.locator('.map-cluster').first();
   await point.waitFor({state:'attached',timeout:18000});
   const edge=m.locator('.country-border').first();await edge.waitFor({state:'attached'});
   const start=await edge.getAttribute('d');
@@ -105,6 +104,27 @@ test('country boundaries, mouse-wheel zoom, and touch pinch zoom',async({page,br
   const touch=(type,d)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:d?[{x:cx-d,y:cy,id:0},{x:cx+d,y:cy,id:1}]:[]});
   await touch('touchStart',34);for(const d of [47,65,80,102,130])await touch('touchMove',d);await touch('touchEnd',0);
   await expect.poll(()=>edge.getAttribute('d')).not.toBe(start);
-  await shot(p,'data-games-map-v0.1.1-mobile');
+  await shot(p,'data-games-map-v0.1.2-mobile-close');
  }finally{await context.close();}
+});
+
+test('clusters account for every match and reveal pins when tapped',async ({page})=>{
+ await page.goto('/');
+ const selector=page.locator('.map');
+ await selector.locator('.map-cluster').first().waitFor({timeout:18000});
+ const clusters=selector.locator('.map-cluster');
+ const visibleUniverse=()=>selector.evaluate(m=>Array.from(m.querySelectorAll('.map-cluster')).reduce((sum,e)=>sum+Number(e.textContent),m.querySelectorAll('.place-dot').length));
+ await expect.poll(visibleUniverse).toBe(manifest.natural.rowCount);
+ await shot(page,'data-games-clusters-v0.1.2-desktop');
+ const largest=await clusters.evaluateAll(a=>a.reduce((best,e,i)=>Number(e.textContent)>best.n?{n:Number(e.textContent),i}:best,{n:0,i:0}));
+ await clusters.nth(largest.i).click();
+ await expect.poll(async()=> Math.max(0,...(await clusters.allTextContents()).map(Number))).toBeLessThan(largest.n);
+ await page.getByRole('combobox',{name:'מדינה'}).selectOption('Japan');
+ await expect(page.locator('.caption')).not.toHaveText(`${count} יישובים`);
+ await expect.poll(visibleUniverse).toBeLessThan(manifest.natural.rowCount);
+ await page.getByRole('searchbox').fill('Tokyo');
+ await expect(page.locator('.caption')).toHaveText('יישוב אחד');
+ await expect(clusters).toHaveCount(0);
+ await selector.locator('.place-dot').click();
+ await expect(page.locator('.leaflet-popup')).toBeVisible();
 });
