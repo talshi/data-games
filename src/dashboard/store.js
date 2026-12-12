@@ -1,6 +1,6 @@
 const key='data-games.dashboard.v1';
 const kinds=['wiki','places','names','localities'];
-const views=['chart','table'];
+const views=['chart','table','rank'];
 export function readSaved(store=globalThis.localStorage) {
   try {
     const a=JSON.parse(store.getItem(key)||'[]');

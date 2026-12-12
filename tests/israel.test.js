@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import {strict as assert} from 'node:assert';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {normalizeNames,namesSeries,nameMatches,normalizeLocalities,filterLocalities,NO_DISTRICT} from '../src/query/israel.js';
+import {normalizeNames,namesSeries,rankNames,nameMatches,normalizeLocalities,filterLocalities,NO_DISTRICT} from '../src/query/israel.js';
 import {readSaved,writeSaved,addSaved} from '../src/dashboard/store.js';
 const read=file=>readFileSync(new URL(`../data/israel/${file}`,import.meta.url));
 const json=file=>JSON.parse(read(file));
@@ -33,7 +33,7 @@ test('workbook slice matches checked examples and separates unpublished, zero, a
  assert.deepEqual(early.series[0].data,[null,0,0]);
  assert.equal(json('names-3.json')['מוחמד'].at(-1),2257);
  assert.equal(nameMatches(Object.keys(counts),'נוֹעָה')[0],'נועה');
- assert.deepEqual(norm({group:'__proto__',start:'wrong',end:3000,names:[' נועה ','מאיה','שרה']}),norm());
+ assert.deepEqual(norm({group:'__proto__',start:'wrong',end:3000,names:[' נועה ','מאיה','']}),norm());
  assert.deepEqual(namesSeries(counts,norm({names:['constructor','__proto__']}),m.firstYear).series,[]);
 });
 
@@ -53,4 +53,22 @@ test('previous dashboard cards and new per-source filters and view modes survive
  assert.equal(addSaved(combined.items,'names',norm(),'other','chart').status,'saved');
  writeSaved(combined.items,storage);
  assert.deepEqual(readSaved(storage),[old,{id:'names',kind:'names',filters:norm(),view:'table'},{id:'localities',kind:'localities',filters:{q:'שחר',district:'דרום'},view:'table'}]);
+});
+
+
+test('normalize and query one to five distinct names, including old two-slot cards',()=>{
+ assert.deepEqual(norm({names:[' נועה ','']}).names,['נועה']);
+ assert.deepEqual(norm({names:['','נועה','נועה','מאיה','תמר','אביגיל','אדל','שרה']}).names,['נועה','מאיה','תמר','אביגיל','אדל']);
+ assert.equal(namesSeries(counts,norm({names:['נועה','מאיה','תמר','אביגיל','אדל']}),m.firstYear).series.length,5);
+ assert.equal(norm({rankYear:9000}).rankYear,m.lastYear);
+});
+
+test('single birth-year ranking ignores missing and zero and gives equal ranks including cutoff ties',()=>{
+ assert.deepEqual(rankNames({a:[5,1],b:[5,2],c:[2,0],z:[0,9],missing:[null,5]},1949,1949,1),[{name:'a',count:5,rank:1},{name:'b',count:5,rank:1}]);
+ assert.deepEqual(rankNames({a:[5],b:[5],c:[2],z:[0],missing:[null]},1949,1949).map(x=>x.rank),[1,1,3]);
+ assert.deepEqual(rankNames({a:[null],b:[0]},1949,1949),[]);
+ const latest=rankNames(counts,m.lastYear,m.firstYear);
+ assert.deepEqual(latest[0],{name:'אביגיל',count:1437,rank:1});
+ assert.deepEqual(latest.at(-1),{name:'חנה',count:856,rank:10});
+ assert.ok(rankNames(json('names-4.json'),m.lastYear,m.firstYear).filter(row=>row.rank===10).length>1);
 });

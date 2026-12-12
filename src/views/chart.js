@@ -2,10 +2,11 @@ import {Chart, LineController, LineElement, PointElement, LinearScale, CategoryS
 import {articles} from '../catalog/index.js';
 import {dateText,number} from './dom.js';
 Chart.register(LineController,LineElement,PointElement,LinearScale,CategoryScale,Legend,Tooltip);
-const COLORS=['#08786d','#7547af','#b34d24'];
+const COLORS=['#08786d','#7547af','#b34d24','#1f64aa','#a22760'];
+const DASHES=[[],[6,4],[2,4],[9,4,2,4],[8,5]];
 const title=(id)=>articles.find(a=>a.id===id)?.title||id;
 export function createSeriesChart(canvas,labels,series,{pointsForIsolated=false,yLabel}={}){
- const datasets=series.map((s,i)=>({...s,borderColor:COLORS[i],backgroundColor:COLORS[i],borderDash:[[],[6,4],[2,4]][i],spanGaps:false,tension:0,
+ const datasets=series.map((s,i)=>({...s,borderColor:COLORS[i],backgroundColor:COLORS[i],borderDash:DASHES[i],spanGaps:false,tension:0,
   pointRadius:context=>labels.length<10?3:pointsForIsolated&&context.raw!=null&&s.data[context.dataIndex-1]==null&&s.data[context.dataIndex+1]==null?2:0,
   pointHoverRadius:4,pointHitRadius:11,borderWidth:2}));
  return new Chart(canvas,{type:'line',data:{labels,datasets},options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom',rtl:true,labels:{usePointStyle:true,boxWidth:9,padding:16}},tooltip:{rtl:true,callbacks:{label:c=>`${c.dataset.label}: ${number(c.parsed.y)}`}}},scales:{x:{ticks:{maxTicksLimit:6,maxRotation:0},grid:{display:false}},y:{beginAtZero:true,title:{display:Boolean(yLabel),text:yLabel},ticks:{precision:0,maxTicksLimit:6},grid:{color:'#e4edea'}}}}});

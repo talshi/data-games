@@ -20,7 +20,7 @@ const header=el('header',{class:'mobile-bar'},brand(),menu);
 const shade=el('button',{class:'shade',type:'button','aria-label':'סגירת תפריט',onClick:()=>setMenu(false)});
 const versionLabel=`גרסה ${version}`;
 function release(){
- const dialog=el('dialog',{class:'release'},el('div',{class:'card-head'},el('h2',{text:versionLabel}),icoButton('x','סגירה',()=>dialog.close())),el('ul',{},['נוסף קטלוג נתונים עם שמות פרטיים מהלמ״ס ויישובים ומחוזות מהמשרד להגנת הסביבה. אפשר לשמור תצוגות משני המקורות ללוח המקומי.'].map(text=>el('li',{text}))));
+ const dialog=el('dialog',{class:'release'},el('div',{class:'card-head'},el('h2',{text:versionLabel}),icoButton('x','סגירה',()=>dialog.close())),el('ul',{},['במאגר השמות אפשר להציג שם אחד, להשוות עד חמישה שמות או לראות את דירוג עשרת השמות הנפוצים לפי שנה וקבוצה.','נוסף קטלוג נתונים עם שמות פרטיים מהלמ״ס ויישובים ומחוזות מהמשרד להגנת הסביבה. אפשר לשמור תצוגות משני המקורות ללוח המקומי.'].map(text=>el('li',{text}))));
  dialog.addEventListener('close',()=>dialog.remove());document.body.append(dialog);icons();dialog.showModal();
 }
 sidebar.append(brand(),nav,el('button',{class:'version',type:'button',onClick:release,text:versionLabel}));

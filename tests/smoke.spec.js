@@ -134,9 +134,9 @@ test('versioned geography exports are optional static assets', async ({page, req
  page.on('request', r=>{if(new URL(r.url()).pathname.startsWith('/data/')) downloads.push(r.url());});
  await page.goto('/#places');
  await expect(page.getByText(`${count} יישובים`)).toBeVisible({timeout:20000});
- await page.getByRole('button',{name:'גרסה 0.2.0'}).click();
+ await page.getByRole('button',{name:/^גרסה \d+\.\d+\.\d+$/}).click();
  await expect(page.getByRole('dialog')).toContainText('נוסף קטלוג נתונים');
- await shot(page,'data-games-v0.2.0-release');
+ await shot(page,'data-games-release');
  expect(downloads).toEqual([]);
  for(const {file} of Object.values(manifest.natural.exports)){
   const response=await request.get(`/data/${file}`);
