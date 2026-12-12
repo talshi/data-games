@@ -6,7 +6,7 @@ const capture=process.env.DATA_GAMES_SCREENSHOTS;
 const shot=(page,name)=>capture?page.screenshot({path:`${capture}/${name}.png`,fullPage:true,animations:'disabled'}):Promise.resolve();
 test('real snapshots: search, table, wiki, and persisted dashboard',async ({page})=>{
  const errors=[],external=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:4173/')&&!r.url().startsWith('blob:'))external.push(r.url());});
- await page.goto('/');
+ await page.goto('/#places');
  await expect(page.getByText(`${count} יישובים`)).toBeVisible({timeout:20000});
  await page.getByRole('searchbox').fill('ירושלים');
  await expect(page.getByText('יישוב אחד')).toBeVisible();
@@ -43,7 +43,7 @@ test('Android-size viewport: navigation, range, country and no horizontal page s
  const page=await ctx.newPage();
  const noOverflow=async()=>expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
  const nav=async(name)=>{await page.getByRole('button',{name:'פתיחת תפריט'}).tap();await page.getByRole('link',{name,exact:true}).tap();};
- await page.goto('http://127.0.0.1:4173/');
+ await page.goto('http://127.0.0.1:4173/#places');
  await expect(page.getByText(`${count} יישובים`)).toBeVisible({timeout:16000});
  await page.locator('.map-cluster').last().waitFor({state:'attached'});
  await noOverflow();await shot(page,'data-games-map-v0.1.2-mobile');
@@ -72,7 +72,7 @@ test('Android-size viewport: navigation, range, country and no horizontal page s
 test('a failed snapshot request can be retried',async({page})=>{
  const failed=route=>route.abort();
  await page.route('**/places-*.parquet',failed);
- await page.goto('/');
+ await page.goto('/#places');
  await expect(page.getByText('לא הצלחנו לטעון את הנתונים')).toBeVisible({timeout:16000});
  await expect(page.getByRole('button',{name:'שמירת תצוגה בלוח'})).toBeDisabled();
  await page.unroute('**/places-*.parquet',failed);
@@ -83,7 +83,7 @@ test('a failed snapshot request can be retried',async({page})=>{
 test('country boundaries, mouse-wheel zoom, and touch pinch zoom',async({page,browser})=>{
  const map=page.locator('.leaflet-container');
  const border=map.locator('.country-border').first();
- await page.goto('/');
+ await page.goto('/#places');
  await border.waitFor({state:'attached',timeout:18000});
  await map.locator('.map-cluster').first().waitFor({state:'attached'});
  expect(await map.locator('.country-border').count()).toBeGreaterThan(300);
@@ -94,7 +94,7 @@ test('country boundaries, mouse-wheel zoom, and touch pinch zoom',async({page,br
 
  const context=await browser.newContext({...devices['Pixel 7'],deviceScaleFactor:1,viewport:{width:390,height:844}});
  try{
-  const p=await context.newPage();await p.goto('http://127.0.0.1:4173/');
+  const p=await context.newPage();await p.goto('http://127.0.0.1:4173/#places');
   const m=p.locator('.leaflet-container');const point=m.locator('.map-cluster').first();
   await point.waitFor({state:'attached',timeout:18000});
   const edge=m.locator('.country-border').first();await edge.waitFor({state:'attached'});
@@ -109,7 +109,7 @@ test('country boundaries, mouse-wheel zoom, and touch pinch zoom',async({page,br
 });
 
 test('clusters account for every match and reveal pins when tapped',async ({page})=>{
- await page.goto('/');
+ await page.goto('/#places');
  const selector=page.locator('.map');
  await selector.locator('.map-cluster').first().waitFor({timeout:18000});
  const clusters=selector.locator('.map-cluster');
@@ -132,11 +132,11 @@ test('clusters account for every match and reveal pins when tapped',async ({page
 test('versioned geography exports are optional static assets', async ({page, request}) => {
  const downloads=[];
  page.on('request', r=>{if(new URL(r.url()).pathname.startsWith('/data/')) downloads.push(r.url());});
- await page.goto('/');
+ await page.goto('/#places');
  await expect(page.getByText(`${count} יישובים`)).toBeVisible({timeout:20000});
- await page.getByRole('button',{name:'גרסה 0.1.3'}).click();
- await expect(page.getByRole('dialog')).toContainText('נוספו קובצי נתונים למשחקי גאוגרפיה');
- await shot(page,'data-games-v0.1.3-release');
+ await page.getByRole('button',{name:'גרסה 0.2.0'}).click();
+ await expect(page.getByRole('dialog')).toContainText('נוסף קטלוג נתונים');
+ await shot(page,'data-games-v0.2.0-release');
  expect(downloads).toEqual([]);
  for(const {file} of Object.values(manifest.natural.exports)){
   const response=await request.get(`/data/${file}`);

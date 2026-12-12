@@ -1,6 +1,6 @@
 # Data Games
 
-Phase 1, version 0.1.3. A Hebrew, static data explorer. There is no remote application server, authentication system, analytics, or external browser-side API. GitHub Actions only handles data refresh and publishing after those features are enabled on a GitHub repository.
+Phase 2, local build 0.2.0. A Hebrew, static data explorer. There is no remote application server, authentication system, analytics, or external browser-side API. GitHub Actions only handles data refresh and publishing after those features are enabled on a GitHub repository.
 
 ## Try the prebuilt preview
 
@@ -40,3 +40,28 @@ If GitHub Pages is selected, choose Actions as the publishing source and enable 
 ## Scope
 
 Saved cards retain filters in the current browser. Cards on a dashboard stay independent: no join or derived cross-source dataset. No imports, freeform SQL, logins, personal data, remote storage, or child mode in this version.
+
+## Phase 2: Israeli source snapshots
+
+The catalog opens four sources. The two Israeli sources share one explorer shell for filters, visualization, failure recovery, and independent local dashboard cards. Existing v1 dashboard entries are read from the same storage key. New cards retain the selected visualization as well as the filters. There is no live fetch from either publisher in the browser, no account or backend, and no join between datasets.
+
+- **הלשכה המרכזית לסטטיסטיקה (הלמ״ס)**, [Table 1: current first names of people born in 1949–2024 by sex, population group and year of birth](https://www.cbs.gov.il/he/mediarelease/DocLib/2025/391/11_25_391t1.xlsx), retrieved 12 December 2026. Published counts are copied as reported and reformatted as JSON under the [CBS open information license](https://www.cbs.gov.il/he/Pages/%D7%A8%D7%99%D7%A9%D7%99%D7%95%D7%9F-%D7%A9%D7%99%D7%9E%D7%95%D7%A9.aspx). The eight worksheets stay separate. `..` (not published) becomes JSON null and a gap in the chart; it never becomes zero. Comma-separated numeric text becomes integers. Numbers are current names by birth cohort, not necessarily names given at birth, and [the CBS publication](https://www.cbs.gov.il/he/mediarelease/DocLib/2025/391/11_25_391b.pdf) warns that the 2024 data can change. The checked 2024 examples are Noa 948 and Maya 1,089 in the Jewish girls sheet, and Muhammad 2,257 in the Muslim boys sheet. The UI uses Table 1 rather than other tables in the press release; figures in different tables may use different cutoffs.
+- **המשרד להגנת הסביבה**, [יישובים ומחוזות](https://data.gov.il/he/datasets/ministry_of_the_environment/citiedistricts), [resource metadata](https://data.gov.il/api/3/action/resource_show?id=b6ca0817-187e-470f-be34-4561c2e404b2), [data.gov.il terms](https://www.data.gov.il/he/terms-of-use). Publisher update August 2024; retrieved 12 December 2026. The CSV download returned 403, so the files use the publisher's public [CKAN datastore API covering the full resource](https://data.gov.il/api/3/action/datastore_search?resource_id=b6ca0817-187e-470f-be34-4561c2e404b2&limit=2000&sort=_id%20asc); the manifest records the input checksum. All 1,017 source records are available and eight have no district in the source. This is the Ministry's list, not an official registry. The table uses names and district labels from the source and does not display an unverified position.
+
+### Locality map release gate
+
+The column labeled `Longitude` holds an apparent easting and `Latitude` an apparent northing, not degrees. Trial [EPSG:2039](https://epsg.org/crs_2039/Israel-1993-Israeli-TM-Grid.html) → WGS84 with easting first put [Shahar](https://places-in-the-world.com/israel/shahar/293571) and [Metula](https://www.geonames.org/294247) within about 250 m of independent locality coordinates; the [Eilat](https://www.geonames.org/295277/eilat.html) record landed about 8.5 km from its reference locality point. There is no CRS or position definition in the retrieved publisher metadata. This supports the CRS hypothesis but does not verify all points as locality positions. Six rows also have no coordinates. The v0.2.0 snapshot therefore omits coordinates and the view is table-only. To enable the map later, verify the publisher CRS and the point semantics and identify how to handle ambiguous or unavailable points; do not relocate a publisher point to match a different source silently.
+
+### Rebuilding an Israel snapshot offline
+
+Download the linked workbook and the complete official API JSON to local files. Check publisher metadata/terms and record the retrieval date. Install the separate importer dependency, then run:
+
+```sh
+python -m pip install -r scripts/ingest/requirements-israel.txt
+python scripts/ingest/israel.py --workbook names.xlsx --localities localities-api.json --retrieved-on YYYY-MM-DD
+npm test
+npm run build
+npm run test:e2e
+```
+
+The importer validates both complete sources in a staging directory before replacing any prior files; invalid headers, data, resource IDs or record counts abort. The manifest records input and output SHA-256 checksums. Include the output files and manifest together. A deliberate future dataset change requires reviewing and updating the expected source shape and test fixtures together. This command is manual, not part of the existing scheduled Wikimedia refresh.

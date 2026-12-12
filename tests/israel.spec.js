@@ -1,0 +1,90 @@
+import {test,expect,devices} from '@playwright/test';
+const capture=process.env.DATA_GAMES_SCREENSHOTS;
+const shot=(page,name)=>capture?page.screenshot({path:`${capture}/${name}.png`,fullPage:true,animations:'disabled'}):Promise.resolve();
+const save=page=>page.getByRole('button',{name:'שמירת תצוגה בלוח'}).click();
+
+test('catalog and both official snapshots are usable, accurate, and independently saved locally',async({page})=>{
+ const errors=[],external=[];
+ page.on('pageerror',error=>errors.push(error.message));
+ page.on('request',request=>{if(!request.url().startsWith('http://127.0.0.1:4173/')&&!request.url().startsWith('blob:'))external.push(request.url());});
+ await page.addInitScript(()=>{const k='data-games.dashboard.v1';if(!localStorage.getItem(k))localStorage.setItem(k,JSON.stringify([{id:'v1',kind:'places',filters:{q:'ירושלים',country:''}}]));});
+ await page.goto('/');
+ await expect(page.getByRole('heading',{name:'קטלוג נתונים'})).toBeVisible();
+ await expect(page.locator('.catalog-card')).toHaveCount(4);
+ await shot(page,'phase-2-catalog-desktop');
+ await page.getByRole('link',{name:'פתיחת שמות פרטיים לפי שנת לידה'}).click();
+ await expect(page.getByRole('img',{name:/גרף שמות/})).toBeVisible();
+ await expect(page.locator('.caption')).toHaveText('76 שנות לידה · 2 שמות');
+ await expect(page.getByLabel('מין וקבוצת אוכלוסייה').locator('option')).toHaveCount(8);
+ await page.getByRole('button',{name:'טבלה',exact:true}).click();
+ await expect(page.getByRole('rowheader',{name:'2024'}).locator('..').getByRole('cell')).toHaveText(['948','1,089']);
+ await page.getByLabel('משנה',{exact:true}).fill('2021');
+ await page.getByLabel('משנה',{exact:true}).press('Tab');
+ await expect(page.locator('.caption')).toHaveText('4 שנות לידה · 2 שמות');
+ await save(page);
+ await page.getByRole('link',{name:'יישובים ומחוזות',exact:true}).click();
+ await expect(page.locator('.caption')).toHaveText('1,017 יישובים');
+ await page.getByRole('button',{name:'העמוד הבא'}).click();
+ await expect(page.locator('.page-count')).toContainText('2 מתוך');
+ await page.getByRole('combobox',{name:'מחוז',exact:true}).selectOption('דרום');
+ await expect(page.locator('.caption')).toHaveText('210 יישובים');
+ await page.getByRole('searchbox',{name:'חיפוש יישוב'}).fill('שחר');
+ await expect(page.getByRole('rowheader',{name:'שחר',exact:true}).locator('..').getByRole('cell')).toHaveText('דרום');
+ await expect(page.locator('.caption')).toHaveText('2 יישובים');
+ await expect(page.locator('.leaflet-container')).toHaveCount(0);
+ await page.getByRole('button',{name:'פרטי המקור'}).click();
+ await expect(page.getByRole('link',{name:'רישיון שימוש'})).toHaveAttribute('href','https://www.data.gov.il/he/terms-of-use');
+ await save(page);
+ await page.getByRole('link',{name:'הלוח שלי'}).click();
+ await page.reload();
+ await expect(page.locator('article.compact')).toHaveCount(3);
+ await expect(page.getByRole('rowheader',{name:'2024'}).locator('..').getByRole('cell')).toHaveText(['948','1,089']);
+ await expect(page.getByRole('rowheader',{name:'שחר',exact:true}).locator('..').getByRole('cell')).toHaveText('דרום');
+ await expect(page.locator('.place-dot')).toHaveCount(1,{timeout:16000});
+ await shot(page,'phase-2-dashboard-desktop');
+ expect(errors).toEqual([]);expect(external).toEqual([]);
+});
+
+test('mobile search, unavailable counts, group switching, and both layouts at 320 and 390 px',async({browser})=>{
+ const context=await browser.newContext({...devices['Pixel 7'],deviceScaleFactor:1,viewport:{width:390,height:844}});
+ try{
+  const page=await context.newPage();
+  const noOverflow=async()=>expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+  await page.goto('http://127.0.0.1:4173/#names');
+  await expect(page.getByRole('img',{name:/גרף שמות/})).toBeVisible();
+  await expect(page.locator('.caption')).toHaveText('76 שנות לידה · 2 שמות');
+  await noOverflow();await shot(page,'phase-2-names-mobile');
+  await page.getByRole('searchbox',{name:'שם ראשון'}).fill('אאוג');
+  await page.getByRole('button',{name:'אאוגניה',exact:true}).tap();
+  await page.getByRole('searchbox',{name:'שם להשוואה'}).fill('');
+  await page.getByRole('button',{name:'טבלה',exact:true}).tap();
+  await expect(page.getByRole('rowheader',{name:'1949'}).locator('..').getByRole('cell')).toHaveText('לא פורסם');
+  await expect(page.getByRole('rowheader',{name:'1950'}).locator('..').getByRole('cell')).toHaveText('0');
+  await page.getByLabel('מין וקבוצת אוכלוסייה').selectOption('3');
+  await expect(page.getByRole('searchbox',{name:'שם ראשון'})).toHaveValue('');
+  await page.getByRole('searchbox',{name:'שם ראשון'}).fill('מוחמד');
+  await expect(page.getByRole('rowheader',{name:'2024'}).locator('..').getByRole('cell')).toHaveText('2,257');
+  await page.setViewportSize({width:320,height:780});await noOverflow();
+  await page.getByRole('button',{name:'פתיחת תפריט'}).tap();
+  await page.getByRole('link',{name:'יישובים ומחוזות',exact:true}).tap();
+  await page.getByRole('combobox',{name:'מחוז'}).selectOption('דרום');
+  await page.getByRole('searchbox').fill('שחר');
+  await page.getByRole('heading',{level:1}).tap();
+  await expect(page.getByRole('rowheader',{name:'שחר',exact:true})).toBeVisible();await noOverflow();
+  await page.setViewportSize({width:390,height:844});
+  await page.getByRole('button',{name:'פרטי המקור'}).tap();
+  await expect(page.getByText(/מיקום חלק מהנקודות לא אומת/)).toBeVisible();
+  await noOverflow();await shot(page,'phase-2-localities-mobile');
+ }finally{await context.close();}
+});
+
+test('failed local snapshot does not save an empty card and can be retried',async({page})=>{
+ const failed=route=>route.abort();
+ await page.route('**/localities-*.json',failed);
+ await page.goto('/#localities');
+ await expect(page.getByText('לא הצלחנו לטעון את הנתונים')).toBeVisible();
+ await expect(page.getByRole('button',{name:'שמירת תצוגה בלוח'})).toBeDisabled();
+ await page.unroute('**/localities-*.json',failed);
+ await page.getByRole('button',{name:'טעינה מחדש'}).click();
+ await expect(page.locator('.caption')).toHaveText('1,017 יישובים');
+});
