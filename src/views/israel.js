@@ -1,10 +1,11 @@
 import {israelCatalog,groups,firstYear,lastYear,namesAsset,localitiesURL} from '../catalog/israel.js';
-import {normalizeNames,nameMatches,namesSeries,rankNames,MAX_NAMES,normalizeLocalities,filterLocalities,NO_DISTRICT} from '../query/israel.js';
+import {normalizeNames,nameId,nameMatches,searchKey,namesSeries,rankNames,selectedNameRanks,MAX_NAMES,normalizeLocalities,filterLocalities,NO_DISTRICT} from '../query/israel.js';
 import {el,icon,icoButton,icons,number,empty,pending} from './dom.js';
 
 const compare=new Intl.Collator('he');
 const cache=new Map();
 const groupById=id=>groups.find(g=>g.id===id);
+const seriesLabel=({name,group})=>`${name} (${groupById(group).label})`;
 function load(url){
  if(!cache.has(url))cache.set(url,fetch(url,{credentials:'same-origin'}).then(r=>{
   if(!r.ok)throw Error(`Data HTTP ${r.status}`);
@@ -27,11 +28,22 @@ function countsTable({labels,series}){
  const body=el('tbody',{},labels.map((year,i)=>el('tr',{},el('th',{scope:'row',text:year}),series.map(({data})=>data[i]===null?el('td',{class:'missing',text:'לא פורסם'}):cell(number(data[i]))))).reverse());
  return table('טבלת שמות לפי שנת לידה',['שנת לידה',...series.map(s=>s.label)],body);
 }
-function rankingTable({rows}){
+function rankingTable({rows,picked,group,year}){
  const label='עשרת השמות הנפוצים';
- return el('div',{class:'table-area'},table(label,['מקום','שם','מספר אנשים'],el('tbody',{},rows.map(({rank,name,count})=>
-  el('tr',{},cell(number(rank)),el('th',{scope:'row',text:name}),cell(number(count)))))),
-  el('p',{class:'rank-note',text:'לפי ספירות שפורסמו. שמות עם אותה ספירה חולקים מקום, כולל במקום העשירי.'}));
+ const marked=new Set(picked.filter(value=>value.group===group).map(value=>value.name));
+ const shown=new Set(rows.map(row=>row.name));
+ const extra=picked.filter(value=>value.group!==group||!shown.has(value.name));
+ const countCell=count=>count===null?el('td',{class:'missing',text:'לא פורסם'}):cell(number(count));
+ const main=rows.length?table(label,['מקום','שם','מספר אנשים'],el('tbody',{},rows.map(({rank,name,count})=>
+  el('tr',{},cell(number(rank)),el('th',{scope:'row'},name,marked.has(name)?el('span',{class:'rank-picked-badge',text:'נבחר'}):null),cell(number(count)))))):
+  el('p',{class:'rank-note',text:'לא נמצאו ספירות שפורסמו לקבוצה ולשנה שבחרתם.'});
+ const selected=extra.length?el('section',{class:'picked-ranks'},el('h4',{text:'השמות שבחרת'}),
+  el('p',{class:'rank-note',text:`שנת לידה ${year} · לכל שם מוצג הדירוג בתוך הקבוצה שלו.`}),
+  table('דירוג השמות שבחרת',['מקום','שם וקבוצה','מספר אנשים'],el('tbody',{},extra.map(({name,group,count,rank})=>
+   el('tr',{},rank===null?el('td',{class:'missing',text:count===null?'לא פורסם':'ללא דירוג'}):cell(number(rank)),
+    el('th',{scope:'row'},name,el('small',{class:'picked-rank-group',text:groupById(group).label})),countCell(count)))))):null;
+ return el('div',{class:'table-area'},main,
+  rows.length?el('p',{class:'rank-note',text:'לפי ספירות שפורסמו. שמות עם אותה ספירה חולקים מקום, כולל במקום העשירי.'}):null,selected);
 }
 function localitiesTable(rows){
  let page=0;const size=15,max=Math.ceil(rows.length/size);
@@ -47,12 +59,21 @@ function localitiesTable(rows){
 }
 const filterField=(label,control,options={})=>el('label',{class:`israel-field ${options.class||''}`},el('span',{class:'field-label',text:label}),el('span',{class:'field'},options.search?icon('search'):null,control));
 
+const countGroups=(f,view)=>[...new Set([...(view==='rank'?[f.group]:[]),...f.names.map(n=>n.group)])].sort();
+
 const descriptors={
  names:{
-  normalize:raw=>normalizeNames(raw,groups,firstYear,lastYear),
-  load:f=>load(namesAsset(groupById(f.group))),
-  summarize:(f,view)=>[groupById(f.group).label,view==='rank'?`עשרת השמות הנפוצים · ${f.rankYear}`:f.names.join(' מול '),view==='rank'?'':`${f.start}–${f.end}`].filter(Boolean).join(' · '),
-  saveFilters:(f,view)=>view==='rank'?{group:f.group,rankYear:f.rankYear}:{group:f.group,start:f.start,end:f.end,names:f.names},
+  normalize:(raw,view)=>normalizeNames(view==='rank'&&raw&&!Array.isArray(raw.names)?{...raw,names:[]}:raw,groups,firstYear,lastYear),
+  key:(f,view)=>JSON.stringify(countGroups(f,view)),
+  async load(f,view){
+   return new Map(await Promise.all(countGroups(f,view).map(async id=>[id,await load(namesAsset(groupById(id)))])));
+  },
+  summarize:(f,view)=>view==='rank'?`${groupById(f.group).label} · עשרת השמות הנפוצים · ${f.rankYear}`:[f.names.map(seriesLabel).join(' מול '),`${f.start}–${f.end}`].join(' · '),
+  saveFilters(f,view){
+   if(view==='rank')return {group:f.group,rankYear:f.rankYear,...(f.names.length?{names:f.names}:{})};
+   const {start,end,names}=f,group=names[0]?.group;
+   return group&&names.every(value=>value.group===group)?{group,start,end,names:names.map(value=>value.name)}:{start,end,names};
+  },
   controls(state,set,get){
    const group=el('select',{},groups.map(g=>el('option',{value:g.id,text:g.label})));group.value=state.group;
    const year=(key,label)=>{
@@ -69,7 +90,7 @@ const descriptors={
    const start=year('start','משנה'),end=year('end','עד שנה'),ranking=year('rankYear','שנת לידה');
    const years=el('div',{class:'year-range compare-years'},start.field,end.field);
    const syncYears=()=>{for(const [key,control] of Object.entries({start,end,rankYear:ranking}))control.input.value=get()[key];};
-   let available=[];
+   let index=null,indexState="idle";
    const input=el('input',{type:'search',placeholder:'הקלידו שם',autocomplete:'off',maxlength:120});
    const results=el('div',{class:'name-options',hidden:''});
    const selected=el('div',{class:'selected-names','aria-label':'שמות שנבחרו'});
@@ -79,25 +100,34 @@ const descriptors={
    function syncPicker(){
     const values=get().names;
     selected.hidden=!values.length;
-    selected.replaceChildren(...values.map(name=>el('button',{type:'button',class:'name-chip','aria-label':`הסרת השם ${name}`,onClick:()=>{
-     set({names:get().names.filter(value=>value!==name)});syncPicker();input.focus();close();
-    }},el('span',{text:name}),el('span',{'aria-hidden':'true',text:'×'}))));
-    input.disabled=!available.length||values.length>=MAX_NAMES;
-    hint.textContent=values.length===MAX_NAMES?'נבחרו חמישה שמות. הסירו שם כדי להוסיף אחר.':'אפשר לבחור שם אחד או להשוות עד חמישה שמות.';
+    selected.replaceChildren(...values.map(value=>el('button',{type:'button',class:'name-chip','aria-label':`הסרת השם ${seriesLabel(value)}`,onClick:()=>{
+     set({names:get().names.filter(other=>nameId(other)!==nameId(value))});syncPicker();input.focus();close();
+    }},el('span',{text:seriesLabel(value)}),el('span',{'aria-hidden':'true',text:'×'}))));
+    input.disabled=indexState!=='ready'||values.length>=MAX_NAMES;
+    hint.textContent=indexState==='error'?'חיפוש השמות לא נטען. רעננו את העמוד כדי לנסות שוב.':indexState!=='ready'?'טוען את חיפוש השמות…':values.length===MAX_NAMES?'נבחרו חמישה שמות. הסירו שם כדי להוסיף אחר.':'חפשו שם ובחרו מהתוצאות. אפשר להוסיף עד חמישה שמות.';
+   }
+   async function loadIndex(){
+    indexState='loading';syncPicker();
+    try{
+     index=(await import('virtual:data-games-names-index')).default.map(([name,mask])=>[name,mask,searchKey(name)]);
+     indexState='ready';
+    }catch{indexState='error';}
+    syncPicker();
    }
    function suggestions(){
-    const values=get().names;
-    const options=nameMatches(available.filter(name=>!values.includes(name)),input.value);
-    results.replaceChildren(...options.map(name=>el('button',{type:'button',text:name,onClick:()=>{
-     set({names:[...get().names,name]});input.value='';close();syncPicker();
+    if(!index||input.disabled){close();return;}
+    const options=nameMatches(index,input.value,groups,get().names);
+    results.replaceChildren(...options.map(value=>el('button',{type:'button','aria-label':seriesLabel(value),onClick:()=>{
+     set({names:[...get().names,value]});input.value='';close();syncPicker();
      if(input.disabled)selected.lastElementChild?.focus();else input.focus();
-    }})));
-    results.hidden=options.length===0;
+    }},el('strong',{text:value.name}),el('span',{text:groupById(value.group).label}))));
+    if(!options.length&&input.value.trim())results.append(el('p',{class:'name-search-empty',role:'status',text:'לא נמצאו שמות נוספים לחיפוש הזה.'}));
+    results.hidden=results.childElementCount===0;
    }
    input.addEventListener('input',suggestions);
    input.addEventListener('focus',suggestions);
    input.addEventListener('keydown',e=>{
-    if((e.key==='ArrowDown'||e.key==='Enter')&&!results.hidden){e.preventDefault();const first=results.firstElementChild;e.key==='Enter'?first?.click():first?.focus();}
+    if((e.key==='ArrowDown'||e.key==='Enter')&&!results.hidden){e.preventDefault();const first=results.querySelector('button');e.key==='Enter'?first?.click():first?.focus();}
     if(e.key==='Escape')close();
    });
    picker.addEventListener('focusout',e=>{if(!picker.contains(e.relatedTarget))close();});
@@ -105,18 +135,23 @@ const descriptors={
     if(e.key==='Escape'){input.focus();close();}
     if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();(e.key==='ArrowDown'?e.target.nextElementSibling:e.target.previousElementSibling||input)?.focus();}
    });
-   group.addEventListener('change',()=>{available=[];input.value='';close();set({group:group.value,names:[]});syncPicker();});
+   group.addEventListener('change',()=>set({group:group.value}));
+   const groupField=filterField('מין וקבוצת אוכלוסייה',group,{class:'group-field'});
    syncPicker();
-   return {element:el('div',{class:'israel-filters names-filters'},filterField('מין וקבוצת אוכלוסייה',group,{class:'group-field'}),years,ranking.field,picker),
-    onView(view){picker.hidden=years.hidden=view==='rank';ranking.field.hidden=view!=='rank';close();},
-    onData(snapshot){available=Object.keys(snapshot);syncPicker();if(document.activeElement===input)suggestions();}};
+   return {element:el('div',{class:'israel-filters names-filters'},groupField,years,ranking.field,picker),
+    onView(view){
+     picker.hidden=years.hidden=view==='rank';ranking.field.hidden=groupField.hidden=view!=='rank';close();
+     if(view!=='rank'&&indexState==='idle')loadIndex();
+    }};
   },
   result(snapshot,filters,view){
    if(view==='rank'){
-    const rows=rankNames(snapshot,filters.rankYear,firstYear);
-    return {rows,hasData:rows.length>0,count:`${filters.rankYear} · ${number(rows.length)} שמות`};
+    const {group,rankYear:year,names}=filters;
+    const rows=rankNames(snapshot.get(group),year,firstYear);
+    const picked=selectedNameRanks(snapshot,names,year,firstYear);
+    return {rows,picked,year,group,hasData:rows.length>0||picked.length>0,count:`${filters.rankYear} · ${number(rows.length)} שמות`};
    }
-   const result=namesSeries(snapshot,filters,firstYear);
+   const result=namesSeries(snapshot,filters,firstYear,seriesLabel);
    return {...result,hasData:result.series.length>0,count:`${number(result.labels.length)} שנות לידה · ${result.series.length===1?'שם אחד':`${number(result.series.length)} שמות`}`};
   },
   noResults:'הקלידו שם ובחרו אותו מההצעות.',rankEmpty:'לא נמצאו ספירות שפורסמו לקבוצה ולשנה שבחרתם.',table:countsTable,rank:rankingTable,
@@ -149,14 +184,19 @@ const descriptors={
 const viewText={chart:'גרף',table:'טבלה',rank:'עשרת השמות הנפוצים'};
 export function israelExplorer(kind,{initial,initialView,onSave,onRemove,compact=false}={}){
  const descriptor=descriptors[kind],source=israelCatalog[kind];
- let filters=descriptor.normalize(initial),view=source.views.includes(initialView)?initialView:source.views[0];
- let active=true,req=0,renderSeq=0,chart=null,data=null,snapshot=null;
+ let view=source.views.includes(initialView)?initialView:source.views[0];
+ let filters=descriptor.normalize(initial,view);
+ let active=true,req=0,renderSeq=0,chart=null,data=null,snapshot=null,loadKey;
  const get=()=>filters;
+ const refresh=()=>{
+  const key=descriptor.key?.(filters,view);
+  if(key!==loadKey||(!snapshot&&!loading)){update();return;}
+  if(snapshot){data=descriptor.result(snapshot,filters,view);draw();}
+ };
  const set=patch=>{
-  const next=descriptor.normalize({...filters,...patch});
+  const next=descriptor.normalize({...filters,...patch},view);
   if(JSON.stringify(next)===JSON.stringify(filters))return;
-  const changedGroup=next.group!==filters.group;filters=next;
-  if(snapshot&&!changedGroup){data=descriptor.result(snapshot,filters,view);draw();}else if(!snapshot&&!changedGroup&&loading){return;}else update();
+  filters=next;refresh();
  };
  const caption=el('span',{class:'caption','aria-live':'polite'});
  const output=el('div',{class:'output'});
@@ -164,7 +204,7 @@ export function israelExplorer(kind,{initial,initialView,onSave,onRemove,compact
  const controls=compact?null:descriptor.controls(filters,set,get);
  controls?.onView?.(view);
  const summary=compact?el('p',{class:'filter-summary',text:descriptor.summarize(filters,view)}):null;
- const chooseView=next=>{if(view!==next){view=next;if(summary)summary.textContent=descriptor.summarize(filters,view);controls?.onView?.(view);if(snapshot){data=descriptor.result(snapshot,filters,view);draw();}}};
+ const chooseView=next=>{if(view!==next){view=next;if(summary)summary.textContent=descriptor.summarize(filters,view);controls?.onView?.(view);refresh();}};
  const availableViews=compact?source.views.filter(mode=>(mode==='rank')===(initialView==='rank')):source.views;
  const modes=availableViews.length>1?el('div',{class:'view-modes','aria-label':'סוג תצוגה'},availableViews.map(mode=>el('button',{type:'button','data-mode':mode,text:viewText[mode],onClick:()=>chooseView(mode)}))):null;
  const save=onSave?icoButton('bookmark','שמירת תצוגה בלוח',()=>{if(data?.hasData)onSave(kind,structuredClone(descriptor.saveFilters?.(filters,view)||filters),view);},{class:'save-view'}):null;
@@ -190,11 +230,11 @@ export function israelExplorer(kind,{initial,initialView,onSave,onRemove,compact
   icons();
  }
  async function update(){
-  const id=++req;loading=true;data=null;snapshot=null;draw();output.append(pending());caption.textContent='טוען נתונים';
+  const id=++req;loadKey=descriptor.key?.(filters,view);loading=true;data=null;snapshot=null;draw();output.append(pending());caption.textContent='טוען נתונים';
   try{
-   const value=await descriptor.load(filters);
+   const value=await descriptor.load(filters,view);
    if(!active||id!==req)return;
-   snapshot=value;controls?.onData(value);data=descriptor.result(value,filters,view);draw();
+   snapshot=value;controls?.onData?.(value);data=descriptor.result(value,filters,view);draw();
   }catch(e){
    if(!active||id!==req)return;
    console.warn('Snapshot load:',e);caption.textContent='הטעינה נכשלה';
