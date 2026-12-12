@@ -25,12 +25,12 @@
     }
   },
   "wiki": {
-    "start": "2026-09-11",
-    "end": "2026-12-09",
-    "latest": "2026-12-09",
-    "latestCommon": "2026-12-09",
+    "start": "2026-09-12",
+    "end": "2026-12-10",
+    "latest": "2026-12-10",
+    "latestCommon": "2026-12-10",
     "rowCount": 720,
     "missing": 0,
-    "sha256": "a77574668cbcc1566452563b693564839afcdac8b859cc41601baaba4e247b01"
+    "sha256": "8b6dc88d2a68bba2d4c9195fb9728d43bb2f860b7e510862843d988078e57a84"
   }
 }
