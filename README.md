@@ -65,3 +65,9 @@ npm run test:e2e
 ```
 
 The importer validates both complete sources in a staging directory before replacing any prior files; invalid headers, data, resource IDs or record counts abort. The manifest records input and output SHA-256 checksums. Include the output files and manifest together. A deliberate future dataset change requires reviewing and updating the expected source shape and test fixtures together. This command is manual, not part of the existing scheduled Wikimedia refresh.
+
+### Public transport stop snapshot (manual only)
+
+The transport explorer loads `data/israel/transit.json` from the same site. The source is the [Ministry of Transport station inventory](https://data.gov.il/he/datasets/ministry_of_transport/bus_stops) ([metadata](https://data.gov.il/api/3/action/package_show?id=27047419-e1fc-4f1d-bb15-7f5f0805d226), [reuse terms](https://www.data.gov.il/he/terms-of-use)). It displays the station IDs, the source's locality labels, its operator-type labels, and its WGS84 locations. This is neither a service directory nor an administrative register. The map uses existing local Natural Earth layers, not live street tiles.
+
+Run `python scripts/ingest/transit.py` from the repository to rebuild the snapshot manually. It checks the source version before and after reading, the reported record count, unique IDs, coordinate ranges and required fields before atomically replacing the previous snapshot. Review any rejected coordinates before accepting a newer version. This script is not part of the scheduled refresh.
