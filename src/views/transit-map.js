@@ -20,16 +20,31 @@ export function createTransitMap(node,rows,snapshot){
  const resize=new ResizeObserver(()=>map.invalidateSize({pan:false,animate:false}));
  resize.observe(node);
  let active=true;
- const pane=map.createPane('transit-basemap');
- pane.style.zIndex='210';pane.style.pointerEvents='none';
- const style={pane:'transit-basemap',interactive:false};
+ const makeBackgroundPane=(name,zIndex)=>{
+  const pane=map.createPane(name);
+  pane.style.zIndex=String(zIndex);pane.style.pointerEvents='none';
+  return {pane:name,interactive:false};
+ };
+ const landPane=makeBackgroundPane('transit-basemap',210);
+ const borderPane=makeBackgroundPane('transit-borders',220);
  const syncBackground=()=>node.classList.toggle('transit-detail',map.getZoom()>=10);
  map.on('zoomend',syncBackground);syncBackground();
- Promise.all([readLayer(landURL),readLayer(bordersURL)]).then(([land,borders])=>{
+ const mapNote=el('span',{class:'map-note'});
+ let landFailed=false;
+ const showMapNote=text=>{
   if(!active)return;
-  L.geoJSON(land,{...style,style:{color:'#9eb4ac',weight:1,fillColor:'#eef1e6',fillOpacity:1}}).addTo(map);
-  L.geoJSON(borders,{...style,style:feature=>({color:'#5d756f',weight:1.1,opacity:.9,dashArray:feature.properties.uncertain?'4 3':null})}).addTo(map);
- }).catch(()=>{if(active)node.append(el('span',{class:'map-note',text:'רקע המפה לא נטען'}));});
+  mapNote.textContent=text;
+  if(!mapNote.isConnected)node.append(mapNote);
+ };
+ readLayer(landURL).then(land=>{
+  if(active)L.geoJSON(land,{...landPane,style:{color:'#9eb4ac',weight:1,fillColor:'#eef1e6',fillOpacity:1}}).addTo(map);
+ }).catch(()=>{
+  landFailed=true;
+  showMapNote('רקע המפה לא נטען');
+ });
+ readLayer(bordersURL).then(borders=>{
+  if(active)L.geoJSON(borders,{...borderPane,style:feature=>({color:'#46605b',weight:1.6,opacity:.95,dashArray:feature.properties.uncertain?'5 4':null})}).addTo(map);
+ }).catch(()=>{if(!landFailed)showMapNote('גבולות המדינות לא נטענו');});
  const progress=el('span',{role:'status',class:'cluster-hint',text:'טוען נקודות'});
  node.append(progress,el('span',{class:'transit-map-scale',text:'רקע להמחשה · ללא רחובות'}));
  let loaded=false;

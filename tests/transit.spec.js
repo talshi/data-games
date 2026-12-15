@@ -83,6 +83,62 @@ test('mobile matching rows, empty filters, map popups, and independent board per
  }finally{await ctx.close();}
 });
 
+for(const form of ['desktop','phone'])test(`country lines stay above land and below stops when zooming on ${form}`,async({browser})=>{
+ const context=await browser.newContext(form==='phone'
+  ? {...devices['Pixel 7'],deviceScaleFactor:1,viewport:{width:390,height:844}}
+  : {viewport:{width:1270,height:860}});
+ try{
+  const page=await context.newPage();
+  await page.goto('http://127.0.0.1:4173/#transit');
+  const {map,plotted}=transit(page);
+  const borders=map.locator('.leaflet-transit-borders-pane');
+  const land=map.locator('.leaflet-transit-basemap-pane');
+  const borderCanvas=borders.locator('canvas');
+  const detail=map.locator('.leaflet-transit-basemap-pane canvas');
+  const zoomIn=map.getByRole('button',{name:'התקרבות',exact:true});
+  const zoomOut=map.getByRole('button',{name:'התרחקות',exact:true});
+  const click=button=>form==='phone'?button.tap():button.click();
+  await expect(borderCanvas).toBeVisible();
+  await expect(detail).toBeVisible();
+  await expect.poll(plotted).toBe(data.rows.length);
+  await expect(borders).toHaveCSS('pointer-events','none');
+  await expect(borders).toHaveCSS('z-index','220');
+  await expect(land).toHaveCSS('z-index','210');
+  await expect(map.locator('.leaflet-marker-pane')).toHaveCSS('z-index','600');
+  if(capture)await map.screenshot({path:`${capture}/transit-borders-${form}-overview.png`,animations:'disabled'});
+  // Leaflet starts each button zoom on the next animation frame.
+  const zooming=map.locator('.leaflet-map-pane.leaflet-zoom-anim');
+  for(let step=0;step<6&&await detail.isVisible();step++){
+   await click(zoomIn);
+   await expect(zooming).toHaveCount(1);
+   await expect(zooming).toHaveCount(0);
+  }
+  await expect(detail).toBeHidden();
+  await expect(borderCanvas).toBeVisible();
+  await expect(map.locator('.map-cluster').first()).toBeVisible();
+  if(capture)await map.screenshot({path:`${capture}/transit-borders-${form}-close.png`,animations:'disabled'});
+  await click(zoomOut);
+  await expect(detail).toBeVisible();
+  await expect(borderCanvas).toBeVisible();
+ }finally{await context.close();}
+});
+
+test('failed country boundaries keep the background and stops usable',async({page})=>{
+ await page.route('**/borders-*.geojson',route=>route.abort());
+ await page.goto('/#transit');
+ const {map,search,mode,matches}=transit(page);
+ await expect(map.getByText('גבולות המדינות לא נטענו')).toBeVisible();
+ await expect(map.locator('.leaflet-transit-basemap-pane canvas')).toBeVisible();
+ await expect(map.locator('.leaflet-transit-borders-pane canvas')).toHaveCount(0);
+ await expect(map.locator('.map-cluster').first()).toBeVisible();
+ await search.fill('חיפה');await mode.selectOption('רכבל');
+ await expect(matches).toHaveText('15 רשומות');
+ const clusters=map.locator('.map-cluster');
+ for(let i=0;i<6&&!(await map.locator('.transit-dot').count());i++)await clusters.first().click();
+ await map.locator('.transit-dot').first().click();
+ await expect(map.locator('.leaflet-popup')).toContainText('רכבל');
+});
+
 test('snapshot can be retried without allowing an empty save',async({page})=>{
  const failed=route=>route.abort();
  await page.route('**/transit-*.json',failed);
