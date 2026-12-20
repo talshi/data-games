@@ -1,5 +1,5 @@
 const key='data-games.dashboard.v1';
-const kinds=['wiki','places','names','localities','transit'];
+const kinds=['wiki','places','names','localities','transit','cpi','global-temperature'];
 const views=['chart','table','rank'];
 export function readSaved(store=globalThis.localStorage) {
   try {

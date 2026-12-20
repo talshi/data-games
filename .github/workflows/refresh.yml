@@ -26,13 +26,16 @@ jobs:
       - run: python scripts/ingest/refresh.py wiki
         env:
           WIKIMEDIA_USER_AGENT: ${{ vars.WIKIMEDIA_USER_AGENT }}
+      - name: Refresh CBS and GISTEMP independently
+        continue-on-error: true
+        run: python scripts/ingest/indicators.py all --keep-going
       - run: python -m unittest discover -s tests -p 'test_*.py'
       - id: commit
         shell: bash
         run: |
-          git add -- data/manifest.json data/pageviews.parquet
+          git add -- data/manifest.json data/pageviews.parquet data/indicators
           if git diff --cached --quiet; then exit 0; fi
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'data: refresh Wikimedia snapshot'
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'data: refresh source snapshots'
           git push
           printf 'ref=%s\n' "$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
   pages:

@@ -1,7 +1,10 @@
+import {indicatorCatalog} from '../catalog/indicators.js';
+import {indicatorRows,normalizeIndicator,rangeOptions} from '../query/indicators.js';
 import {israelCatalog,groups,firstYear,lastYear,namesAsset,localitiesURL} from '../catalog/israel.js';
 import {normalizeNames,nameId,nameMatches,searchKey,namesSeries,rankNames,selectedNameRanks,MAX_NAMES,normalizeLocalities,filterLocalities,NO_DISTRICT} from '../query/israel.js';
 import {el,icon,icoButton,icons,number,empty,pending} from './dom.js';
 
+const sourceCatalog={...israelCatalog,...indicatorCatalog};
 const compare=new Intl.Collator('he');
 const cache=new Map();
 const groupById=id=>groups.find(g=>g.id===id);
@@ -15,10 +18,10 @@ function load(url){
 }
 const anchor=(href,text)=>el('a',{href,text,target:'_blank',rel:'noreferrer'});
 export function israelSource(kind){
- const source=israelCatalog[kind];
+ const source=sourceCatalog[kind];
  const note=el('div',{class:'source-note israel-source-note',hidden:''},el('p',{text:source.note}),
   el('p',{},'גרסת נתונים מקומית · הורדה: ',el('bdi',{text:source.retrievedOn})),
-  el('p',{},anchor(source.license,'רישיון שימוש'),source.about?' · ':null,source.about?anchor(source.about,'הסברי המקור'):null));
+  el('p',{},anchor(source.license,'רישיון שימוש'),source.about?' · ':null,source.about?anchor(source.about,source.aboutLabel||'הסברי המקור'):null));
  const reveal=icoButton('info','פרטי המקור',()=>{note.hidden=!note.hidden;reveal.setAttribute('aria-expanded',String(!note.hidden));},{class:'source-help',attrs:{'aria-expanded':'false'}});
  return el('div',{},el('div',{class:'source-meta'},anchor(source.href,source.source),el('span',{class:'dot',text:'·'}),el('bdi',{text:source.period}),reveal),note);
 }
@@ -61,7 +64,42 @@ const filterField=(label,control,options={})=>el('label',{class:`israel-field ${
 
 const countGroups=(f,view)=>[...new Set([...(view==='rank'?[f.group]:[]),...f.names.map(n=>n.group)])].sort();
 
+function indicatorDescriptor(config){
+ const metric=f=>config.metrics.find(m=>m.id===f.metric).label;
+ const digits=new Intl.NumberFormat('he-IL',{minimumFractionDigits:config.digits,maximumFractionDigits:config.digits});
+ const display=v=>`${digits.format(v)} ${config.unit}`;
+ function select(label,options,value,update){
+  const input=el('select',{'aria-label':label},options.map(([id,text])=>el('option',{value:id,text})));
+  input.value=value;input.addEventListener('change',()=>update(input.value));
+  return filterField(label,input);
+ }
+ return {
+  normalize:raw=>normalizeIndicator(raw,config),load:()=>load(config.url),
+  summarize:f=>`${metric(f)} · ${rangeOptions[f.range]}`,
+  controls(f,set){
+   return {element:el('div',{class:'israel-filters locality-filters'},
+    config.metrics.length>1?select('מדד לתצוגה',config.metrics.map(m=>[m.id,m.label]),f.metric,value=>set({metric:value})):null,
+    select('תקופה',Object.entries(rangeOptions),f.range,value=>set({range:value})))};
+  },
+  result(snapshot,f){
+   const rows=indicatorRows(snapshot,f,config);
+   return {rows,label:metric(f),hasData:rows.length>0,count:`${number(rows.length)} תצפיות`};
+  },
+  table({rows,label}){
+   const body=el('tbody',{},[...rows].reverse().map(([period,v])=>el('tr',{},el('th',{scope:'row'},el('bdi',{text:period})),el('td',{},el('bdi',{text:display(v)})))));
+   return el('div',{class:'table-area'},table(`טבלה: ${config.label}`,[config.periodLabel,label],body));
+  },
+  noResults:'לא נמצאו נתונים בתקופה הזאת.',footer:`מקור: ${config.source} · ללא שינוי בערכים`,
+  views:{chart(node,{rows,label},isActive){
+   const canvas=el('canvas',{role:'img','aria-label':`גרף: ${config.label}. הנתונים זמינים גם בטבלה.`});
+   node.append(el('div',{class:'chart'},canvas));
+   return import('./chart.js').then(({createSeriesChart})=>isActive()&&canvas.isConnected?createSeriesChart(canvas,
+    rows.map(r=>r[0]),[{label,data:rows.map(r=>r[1])}],{yLabel:config.unit,formatValue:display,tickPrecision:config.digits}):null);
+  }}
+ };
+}
 const descriptors={
+ ...Object.fromEntries(Object.entries(indicatorCatalog).map(([id,config])=>[id,indicatorDescriptor(config)])),
  names:{
   normalize:(raw,view)=>normalizeNames(view==='rank'&&raw&&!Array.isArray(raw.names)?{...raw,names:[]}:raw,groups,firstYear,lastYear),
   key:(f,view)=>JSON.stringify(countGroups(f,view)),
@@ -183,7 +221,7 @@ const descriptors={
 
 const viewText={chart:'גרף',table:'טבלה',rank:'עשרת השמות הנפוצים'};
 export function israelExplorer(kind,{initial,initialView,onSave,onRemove,compact=false}={}){
- const descriptor=descriptors[kind],source=israelCatalog[kind];
+ const descriptor=descriptors[kind],source=sourceCatalog[kind];
  let view=source.views.includes(initialView)?initialView:source.views[0];
  let filters=descriptor.normalize(initial,view);
  let active=true,req=0,renderSeq=0,chart=null,data=null,snapshot=null,loadKey;
