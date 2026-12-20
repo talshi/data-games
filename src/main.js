@@ -2,14 +2,16 @@ import './style.css';
 import {el,icon,icons,icoButton,empty} from './views/dom.js';
 import {explorer} from './views/explorer.js';
 import {israelExplorer,israelSource} from './views/israel.js';
+import {indicatorCatalog} from './catalog/indicators.js';
 import {israelCatalog} from './catalog/israel.js';
 import {transitCatalog} from './catalog/transit.js';
 import {transitExplorer,transitSource} from './views/transit.js';
 import {catalog,manifest} from './catalog/index.js';
 import {version} from '../package.json';
 import {addSaved,readSaved,writeSaved} from './dashboard/store.js';
-const localCatalog={...israelCatalog,transit:transitCatalog};
-const routes={catalog:{label:'קטלוג נתונים',icon:'database'},...Object.fromEntries(Object.entries(localCatalog).map(([key,config])=>[key,{label:config.short,icon:config.icon}])),places:{label:'יישובים בעולם',icon:'map'},wiki:{label:'צפיות בוויקיפדיה',icon:'chart-no-axes-combined'},board:{label:'הלוח שלי',icon:'layout-dashboard'}};
+const localCatalog={...israelCatalog,transit:transitCatalog,cpi:indicatorCatalog.cpi};
+const addedCatalog={...localCatalog,...indicatorCatalog};
+const routes={catalog:{label:'קטלוג נתונים',icon:'database'},...Object.fromEntries(Object.entries(addedCatalog).map(([key,config])=>[key,{label:config.short,icon:config.icon}])),places:{label:'יישובים בעולם',icon:'map'},wiki:{label:'צפיות בוויקיפדיה',icon:'chart-no-axes-combined'},board:{label:'הלוח שלי',icon:'layout-dashboard'}};
 const app=document.querySelector('#app');
 const main=el('main',{id:'main',tabindex:'-1'});
 const toasts=el('div',{class:'toast-space',role:'status','aria-live':'polite'});
@@ -23,7 +25,7 @@ const header=el('header',{class:'mobile-bar'},brand(),menu);
 const shade=el('button',{class:'shade',type:'button','aria-label':'סגירת תפריט',onClick:()=>setMenu(false)});
 const versionLabel=`גרסה ${version}`;
 function release(){
- const dialog=el('dialog',{class:'release'},el('div',{class:'card-head'},el('h2',{text:versionLabel}),icoButton('x','סגירה',()=>dialog.close())),el('ul',{},['נוספה מפת תחנות תחבורה ציבורית עם טבלה תואמת. אפשר לסנן לפי יישוב וסוג תחבורה ולשמור כל תצוגה בלוח. המאגר אינו כולל לוחות זמנים או מידע בזמן אמת.','במאגר השמות אפשר להציג שם אחד, להשוות עד חמישה שמות או לראות את דירוג עשרת השמות הנפוצים לפי שנה וקבוצה.','נוסף קטלוג נתונים עם שמות פרטיים מהלמ״ס ויישובים ומחוזות מהמשרד להגנת הסביבה. אפשר לשמור תצוגות משני המקורות ללוח המקומי.'].map(text=>el('li',{text}))));
+ const dialog=el('dialog',{class:'release'},el('div',{class:'card-head'},el('h2',{text:versionLabel}),icoButton('x','סגירה',()=>dialog.close())),el('ul',{},['נוספו מדד המחירים לצרכן בישראל וסדרת הטמפרטורה העולמית של NASA GISS, עם גרף, טבלה ושמירה בלוח.','נוספה מפת תחנות תחבורה ציבורית עם טבלה תואמת. אפשר לסנן לפי יישוב וסוג תחבורה ולשמור כל תצוגה בלוח. המאגר אינו כולל לוחות זמנים או מידע בזמן אמת.','במאגר השמות אפשר להציג שם אחד, להשוות עד חמישה שמות או לראות את דירוג עשרת השמות הנפוצים לפי שנה וקבוצה.','נוסף קטלוג נתונים עם שמות פרטיים מהלמ״ס ויישובים ומחוזות מהמשרד להגנת הסביבה. אפשר לשמור תצוגות משני המקורות ללוח המקומי.'].map(text=>el('li',{text}))));
  dialog.addEventListener('close',()=>dialog.remove());document.body.append(dialog);icons();dialog.showModal();
 }
 sidebar.append(brand(),nav,el('button',{class:'version',type:'button',onClick:release,text:versionLabel}));
@@ -48,7 +50,7 @@ function render(){
  main.append(head);
  if(chosen==='catalog'){
   head.append(el('p',{class:'secondary',text:'בחרו מקור, חפשו בנתונים ושמרו תצוגות ללוח שלכם.'}));
-  main.append(catalogSection('מקורות ישראליים',Object.keys(localCatalog)),catalogSection('מקורות נוספים',['places','wiki']));
+  main.append(catalogSection('מקורות ישראליים',Object.keys(localCatalog)),catalogSection('מקורות נוספים',['places','wiki','global-temperature']));
  }else if(chosen==='board'){
   head.append(el('p',{class:'secondary',text:'התצוגות נשמרות רק בדפדפן הזה. כל תצוגה משתמשת במקור שלה.'}));
   if(!saved.length)main.append(el('article',{class:'surface'},empty('אין עדיין תצוגות שמורות','פתח מקור נתונים ושמור תצוגה מהכפתור עם סימן הסימנייה.')));
@@ -56,10 +58,10 @@ function render(){
  }else {const v=openExplorer(chosen,{onSave:save});active.push(v);main.append(v.element);}
  icons();
 }
-function openExplorer(id,options){if(id==='transit')return transitExplorer(options);return Object.hasOwn(israelCatalog,id)?israelExplorer(id,options):explorer(id,options);}
+function openExplorer(id,options){if(id==='transit')return transitExplorer(options);return Object.hasOwn(addedCatalog,id)?israelExplorer(id,options):explorer(id,options);}
 function catalogSection(label,ids){
  const cards=ids.map(id=>{
-  const added=localCatalog[id],config=added||catalog[id];
+  const added=addedCatalog[id],config=added||catalog[id];
   const period=added?.period||(id==='places'?`גרסה ${manifest.natural.version}`:`עד ${manifest.wiki.latestCommon}`);
   const summary=added?.summary||(id==='places'?'מצאו יישובים בעולם במפה או בטבלה.':'השוו צפיות יומיות בערכים בוויקיפדיה בעברית.');
   const source=id==='transit'?transitSource().element:added?israelSource(id):el('div',{class:'source-meta'},el('a',{href:config.href,target:'_blank',rel:'noreferrer',text:config.source}),'·',el('bdi',{text:period}));
