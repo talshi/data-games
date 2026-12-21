@@ -94,7 +94,7 @@ function indicatorDescriptor(config){
    const canvas=el('canvas',{role:'img','aria-label':`גרף: ${config.label}. הנתונים זמינים גם בטבלה.`});
    node.append(el('div',{class:'chart'},canvas));
    return import('./chart.js').then(({createSeriesChart})=>isActive()&&canvas.isConnected?createSeriesChart(canvas,
-    rows.map(r=>r[0]),[{label,data:rows.map(r=>r[1])}],{yLabel:config.unit,formatValue:display,tickPrecision:config.digits}):null);
+    rows.map(r=>r[0]),[{label,data:rows.map(r=>r[1])}],{yLabel:config.unit,formatValue:display,tickPrecision:config.digits,xTickPadding:config.xTickPadding}):null);
   }}
  };
 }

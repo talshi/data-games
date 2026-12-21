@@ -134,12 +134,16 @@ def refresh(key, *, output=OUTPUT, today=None, fetcher=fetch):
         return f'{key}: unchanged through {rows[-1][0]}'
     result = {'schema': 1, 'source': url, 'retrievedOn': today.isoformat(), 'last': rows[-1][0],
               'inputSha256': hashlib.sha256(raw).hexdigest(), **metadata, 'rows': rows}
-    output.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix='.indicator-', dir=output) as stage:
-        staged = Path(stage) / path.name
-        staged.write_text(json.dumps(result, separators=(',', ':'), allow_nan=False) + '\n')
-        staged.replace(path)
+    write_snapshot(path, result)
     return f'{key}: updated through {rows[-1][0]} ({len(rows)} rows)'
+
+
+def write_snapshot(path, snapshot):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='.indicator-', dir=path.parent) as stage:
+        staged = Path(stage) / path.name
+        staged.write_text(json.dumps(snapshot, separators=(',', ':'), allow_nan=False) + '\n')
+        staged.replace(path)
 
 
 def main():
