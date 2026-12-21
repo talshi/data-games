@@ -9,6 +9,9 @@ import {last as rainLast,retrievedOn as rainDate,source as rainSource,apiVersion
 import busURL from '../../data/indicators/planned-bus-trips.json?url';
 import {last as busLast,retrievedOn as busDate,source as busSource} from '../../data/indicators/planned-bus-trips.json';
 
+import plenumURL from '../../data/indicators/knesset-plenum.json?url';
+import {last as plenumLast,retrievedOn as plenumDate,source as plenumSource,totalSource as plenumTotalSource} from '../../data/indicators/knesset-plenum.json';
+
 export const indicatorCatalog={
  cpi:{label:'מדד המחירים לצרכן בישראל',short:'מדד המחירים',icon:'chart-no-axes-combined',
   source:'הלשכה המרכזית לסטטיסטיקה',href:cpiSource,period:`2010-01 · ${cpiLast}`,retrievedOn:cpiRetrieved,last:cpiLast,
@@ -39,5 +42,13 @@ export const indicatorCatalog={
   note:'סיכמנו את מספר הנסיעות שאושרו לתכנון (נסיעות רישוי) בכל הרשומות שפרסם משרד התחבורה לכל חודש. הנתונים אינם מספר הנסיעות שבוצעו בפועל או מספר הנוסעים. הכיסוי מסתיים בחודש האחרון שפורסם במאגר, ולא בחודש הנוכחי. אתר זה אינו פרסום רשמי של המשרד.',
   license:'https://www.data.gov.il/he/terms-of-use',views:['chart','table'],url:busURL,footerNote:'סכום חודשי של נסיעות רישוי · לא נסיעות שבוצעו',
   firstYear:2019,periodLabel:'חודש',unit:'נסיעות',digits:0,defaultRange:'all',xTickPadding:16,
-  metrics:[{id:'planned',label:'נסיעות שאושרו לתכנון'}]}
+  metrics:[{id:'planned',label:'נסיעות שאושרו לתכנון'}]},
+ 'knesset-plenum':{label:'ישיבות מליאה עם שעת סיום מתועדת',short:'ישיבות מליאת הכנסת',icon:'chart-no-axes-combined',
+  source:'הכנסת / המאגר הפרלמנטרי (OData)',href:plenumSource,period:`2004 · ${plenumLast}`,retrievedOn:plenumDate,last:plenumLast,
+  summary:'כמה ישיבות מליאה תועדו בכל שנה? הסדרה סופרת ישיבות עם שעת סיום במאגר הפרלמנטרי מאז 2004.',
+  note:'כל תצפית סופרת רשומות של ישיבות מליאה שיש להן שעת סיום מתועדת, לפי שנת הפתיחה של הישיבה. מוצגות שנים קלנדריות מלאות בלבד. זו ספירה מתוך המאגר, לא מספר שעות, ימי עבודה או מדד לפעילות של חברי כנסת. האתר אינו פרסום רשמי של הכנסת.',
+  license:'https://www.data.gov.il/he/terms-of-use',about:plenumTotalSource,aboutLabel:'בדיקת הסכום במקור',views:['chart','table'],
+  url:plenumURL,footerNote:'ישיבות עם שעת סיום מתועדת · לפי שנת הפתיחה',
+  firstYear:2004,periodLabel:'שנה',unit:'ישיבות',digits:0,defaultRange:'all',
+  metrics:[{id:'count',label:'ישיבות מליאה שתועדו במאגר'}]}
 };
