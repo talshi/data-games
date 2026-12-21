@@ -6,6 +6,9 @@ import {last as temperatureLast,retrievedOn as temperatureRetrieved} from '../..
 import rainfallURL from '../../data/indicators/jerusalem-rainfall.json?url';
 import {last as rainLast,retrievedOn as rainDate,source as rainSource,apiVersion as rainVersion} from '../../data/indicators/jerusalem-rainfall.json';
 
+import busURL from '../../data/indicators/planned-bus-trips.json?url';
+import {last as busLast,retrievedOn as busDate,source as busSource} from '../../data/indicators/planned-bus-trips.json';
+
 export const indicatorCatalog={
  cpi:{label:'מדד המחירים לצרכן בישראל',short:'מדד המחירים',icon:'chart-no-axes-combined',
   source:'הלשכה המרכזית לסטטיסטיקה',href:cpiSource,period:`2010-01 · ${cpiLast}`,retrievedOn:cpiRetrieved,last:cpiLast,
@@ -28,6 +31,13 @@ export const indicatorCatalog={
   note:`אומדן אזורי ממודל MERRA-2 סביב נקודת ירושלים (31.78°N, 35.21°E), לא מדידה מתחנה בעיר ולא תחזית. חישבנו כמות חודשית משוערת במ״מ לפי ממוצע המשקעים היומי של NASA POWER כפול מספר הימים בחודש. מוצגות שנים קלנדריות מלאות בלבד. גרסת POWER Monthly and Annual API: ${rainVersion}.`,
   license:'https://creativecommons.org/licenses/by/4.0/',about:'https://power.larc.nasa.gov/docs/referencing/',aboutLabel:'ייחוס ל־NASA POWER',
   views:['chart','table'],url:rainfallURL,footerNote:'סכום חודשי משוער · לא מדידה מתחנה',
-  firstYear:1981,periodLabel:'חודש',unit:'מ״מ',digits:1,defaultRange:'5',
-  metrics:[{id:'rain',label:'כמות משקעים חודשית משוערת'}]}
+  firstYear:1981,periodLabel:'חודש',unit:'מ״מ',digits:1,defaultRange:'5',xTickPadding:16,
+  metrics:[{id:'rain',label:'כמות משקעים חודשית משוערת'}]},
+ 'planned-bus-trips':{label:'נסיעות אוטובוס שאושרו לתכנון',short:'תכנון נסיעות אוטובוס',icon:'chart-no-axes-combined',
+  source:'משרד התחבורה והבטיחות בדרכים / Data.gov.il',href:busSource,period:`2019-01 · ${busLast}`,retrievedOn:busDate,last:busLast,
+  summary:'כמה נסיעות אוטובוס אושרו לתכנון בכל חודש? השוו בין חודשים ושנים מאז 2019.',
+  note:'סיכמנו את מספר הנסיעות שאושרו לתכנון (נסיעות רישוי) בכל הרשומות שפרסם משרד התחבורה לכל חודש. הנתונים אינם מספר הנסיעות שבוצעו בפועל או מספר הנוסעים. הכיסוי מסתיים בחודש האחרון שפורסם במאגר, ולא בחודש הנוכחי. אתר זה אינו פרסום רשמי של המשרד.',
+  license:'https://www.data.gov.il/he/terms-of-use',views:['chart','table'],url:busURL,footerNote:'סכום חודשי של נסיעות רישוי · לא נסיעות שבוצעו',
+  firstYear:2019,periodLabel:'חודש',unit:'נסיעות',digits:0,defaultRange:'all',xTickPadding:16,
+  metrics:[{id:'planned',label:'נסיעות שאושרו לתכנון'}]}
 };

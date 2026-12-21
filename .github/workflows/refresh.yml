@@ -29,6 +29,9 @@ jobs:
       - name: Refresh indicator snapshots independently
         continue-on-error: true
         run: python scripts/ingest/indicators.py all --keep-going
+      - name: Check the Ministry of Transport monthly snapshot
+        continue-on-error: true
+        run: python -m scripts.ingest.bus_service
       - run: python -m unittest discover -s tests -p 'test_*.py'
       - id: commit
         shell: bash
