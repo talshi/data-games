@@ -1,10 +1,12 @@
+import {coastCatalog} from '../catalog/coast.js';
+import {coastDescriptor} from './coast.js';
 import {indicatorCatalog} from '../catalog/indicators.js';
 import {indicatorRows,normalizeIndicator,rangeOptions} from '../query/indicators.js';
 import {israelCatalog,groups,firstYear,lastYear,namesAsset,localitiesURL} from '../catalog/israel.js';
 import {normalizeNames,nameId,nameMatches,searchKey,namesSeries,rankNames,selectedNameRanks,MAX_NAMES,normalizeLocalities,filterLocalities,NO_DISTRICT} from '../query/israel.js';
 import {el,icon,icoButton,icons,number,empty,pending} from './dom.js';
 
-const sourceCatalog={...israelCatalog,...indicatorCatalog};
+const sourceCatalog={...israelCatalog,...indicatorCatalog,'coastal-lines':coastCatalog};
 const compare=new Intl.Collator('he');
 const cache=new Map();
 const groupById=id=>groups.find(g=>g.id===id);
@@ -99,6 +101,7 @@ function indicatorDescriptor(config){
  };
 }
 const descriptors={
+ 'coastal-lines':coastDescriptor({load,table,filterField}),
  ...Object.fromEntries(Object.entries(indicatorCatalog).map(([id,config])=>[id,indicatorDescriptor(config)])),
  names:{
   normalize:(raw,view)=>normalizeNames(view==='rank'&&raw&&!Array.isArray(raw.names)?{...raw,names:[]}:raw,groups,firstYear,lastYear),
@@ -219,7 +222,7 @@ const descriptors={
  }
 };
 
-const viewText={chart:'גרף',table:'טבלה',rank:'עשרת השמות הנפוצים'};
+const viewText={chart:'גרף',map:'מפה',table:'טבלה',rank:'עשרת השמות הנפוצים'};
 export function israelExplorer(kind,{initial,initialView,onSave,onRemove,compact=false}={}){
  const descriptor=descriptors[kind],source=sourceCatalog[kind];
  let view=source.views.includes(initialView)?initialView:source.views[0];
@@ -264,7 +267,7 @@ export function israelExplorer(kind,{initial,initialView,onSave,onRemove,compact
   if(view==='table')output.append(descriptor.table(data));
   else if(view==='rank')output.append(descriptor.rank(data));
   else descriptor.views[view](output,data,()=>active&&token===renderSeq).then(item=>{if(active&&token===renderSeq)chart=item;else item?.destroy();})
-   .catch(()=>{if(active&&token===renderSeq)output.replaceChildren(empty('הגרף לא נטען','אפשר לעבור לטבלה.'));});
+   .catch(()=>{if(active&&token===renderSeq)output.replaceChildren(empty(view==='map'?'המפה לא נטענה':'הגרף לא נטען','אפשר לעבור לטבלה.'));});
   icons();
  }
  async function update(){
