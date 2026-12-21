@@ -3,6 +3,9 @@ import {last as cpiLast,retrievedOn as cpiRetrieved,source as cpiSource} from '.
 import temperatureURL from '../../data/indicators/global-temperature.json?url';
 import {last as temperatureLast,retrievedOn as temperatureRetrieved} from '../../data/indicators/global-temperature.json';
 
+import rainfallURL from '../../data/indicators/jerusalem-rainfall.json?url';
+import {last as rainLast,retrievedOn as rainDate,source as rainSource,apiVersion as rainVersion} from '../../data/indicators/jerusalem-rainfall.json';
+
 export const indicatorCatalog={
  cpi:{label:'מדד המחירים לצרכן בישראל',short:'מדד המחירים',icon:'chart-no-axes-combined',
   source:'הלשכה המרכזית לסטטיסטיקה',href:cpiSource,period:`2010-01 · ${cpiLast}`,retrievedOn:cpiRetrieved,last:cpiLast,
@@ -18,5 +21,13 @@ export const indicatorCatalog={
   license:'https://ewds.climate.copernicus.eu/licences/insitu-gridded-observations-global-and-regional',
   about:'https://doi.org/10.1029/2023JD040179',aboutLabel:'Lenssen et al. (2024)',views:['chart','table'],url:temperatureURL,
   firstYear:1880,periodLabel:'שנה',unit:'°C',digits:2,defaultRange:'all',
-  metrics:[{id:'anomaly',label:'הפרש מממוצע שנות הייחוס'}]}
+  metrics:[{id:'anomaly',label:'הפרש מממוצע שנות הייחוס'}]},
+ 'jerusalem-rainfall':{label:'משקעים באזור ירושלים',short:'משקעים בירושלים',icon:'chart-no-axes-combined',
+  source:'NASA Langley Research Center / POWER',href:rainSource,period:`1981-01 · ${rainLast}`,retrievedOn:rainDate,last:rainLast,
+  summary:'באילו חודשים יורדים הכי הרבה משקעים באזור ירושלים? השוו בין עונות ובין שנים מאז 1981.',
+  note:`אומדן אזורי ממודל MERRA-2 סביב נקודת ירושלים (31.78°N, 35.21°E), לא מדידה מתחנה בעיר ולא תחזית. חישבנו כמות חודשית משוערת במ״מ לפי ממוצע המשקעים היומי של NASA POWER כפול מספר הימים בחודש. מוצגות שנים קלנדריות מלאות בלבד. גרסת POWER Monthly and Annual API: ${rainVersion}.`,
+  license:'https://creativecommons.org/licenses/by/4.0/',about:'https://power.larc.nasa.gov/docs/referencing/',aboutLabel:'ייחוס ל־NASA POWER',
+  views:['chart','table'],url:rainfallURL,footerNote:'סכום חודשי משוער · לא מדידה מתחנה',
+  firstYear:1981,periodLabel:'חודש',unit:'מ״מ',digits:1,defaultRange:'5',
+  metrics:[{id:'rain',label:'כמות משקעים חודשית משוערת'}]}
 };

@@ -55,3 +55,28 @@ test('an unavailable indicator asset fails safely and can be retried',async({pag
  await page.getByRole('button',{name:'טעינה מחדש'}).click();
  await expect(page.getByRole('button',{name:'שמירת תצוגה בלוח'})).toBeEnabled();
 });
+
+for(const mobile of [false,true]) test(`Jerusalem regional rainfall and attribution, ${mobile?'mobile':'desktop'}`,async({page},info)=>{
+ const rain=read('jerusalem-rainfall');
+ if(mobile)await page.setViewportSize(devices['iPhone 13'].viewport);
+ const external=[];page.on('request',r=>{if(!r.url().startsWith(info.project.use.baseURL))external.push(r.url());});
+ await page.goto('/#catalog');
+ await page.getByRole('link',{name:'פתיחת משקעים באזור ירושלים'}).click();
+ await expect(page.getByRole('img',{name:/גרף: משקעים באזור ירושלים/})).toBeVisible();
+ await page.getByRole('button',{name:'פרטי המקור',exact:true}).click();
+ await expect(page.getByText(/לא מדידה מתחנה בעיר ולא תחזית/)).toBeVisible();
+ await expect(page.getByText(rain.retrievedOn,{exact:true})).toBeVisible();
+ await expect(page.getByRole('link',{name:'רישיון שימוש'})).toHaveAttribute('href','https://creativecommons.org/licenses/by/4.0/');
+ await sourceShot(page,mobile?'jerusalem-rain-mobile':'jerusalem-rain-desktop');
+ await page.getByRole('button',{name:'טבלה',exact:true}).click();
+ const table=page.getByRole('table');
+ await expect(table.getByRole('row').nth(1)).toContainText(`${fmt(rain.rows.at(-1)[1],1)} מ״מ`);
+ await expect(table.getByRole('row')).toHaveCount(61);
+ await page.getByLabel('תקופה',{exact:true}).selectOption('all');
+ await expect(table.getByRole('row').last()).toContainText('1981-01');
+ await page.getByRole('button',{name:'שמירת תצוגה בלוח'}).click();
+ await page.goto('/#board');
+ await expect(page.getByRole('table').getByRole('row').last()).toContainText('1981-01');
+ if(mobile)expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(devices['iPhone 13'].viewport.width);
+ expect(external).toEqual([]);
+});
