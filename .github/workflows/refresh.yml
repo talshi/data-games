@@ -26,7 +26,7 @@ jobs:
       - run: python scripts/ingest/refresh.py wiki
         env:
           WIKIMEDIA_USER_AGENT: ${{ vars.WIKIMEDIA_USER_AGENT }}
-      - name: Refresh CBS and GISTEMP independently
+      - name: Refresh indicator snapshots independently
         continue-on-error: true
         run: python scripts/ingest/indicators.py all --keep-going
       - run: python -m unittest discover -s tests -p 'test_*.py'

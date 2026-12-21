@@ -4,7 +4,7 @@ from tempfile import TemporaryDirectory
 import json
 import unittest
 
-from scripts.ingest.indicators import SOURCES, cpi, refresh, temperature
+from scripts.ingest.indicators import SOURCES, cpi, power_rain, power_url, refresh, temperature
 
 TODAY = date(2010, 4, 20)
 
@@ -57,11 +57,38 @@ class IndicatorTests(unittest.TestCase):
                     refresh('cpi', today=TODAY, output=target, fetcher=lambda _, payload=raw: payload)
                 self.assertEqual(path.read_bytes(), saved)
 
+    def test_power_converts_calendar_months_and_rejects_missing_or_invalid_data(self):
+        today = date(1985, 2, 15)
+        rain = {f'{year}{month:02}': 1.0 for year in range(1981, 1985) for month in range(1, 14)}
+        rain['198403'] = 0.0
+        raw = {'type': 'Feature', 'geometry': {'type': 'Point', 'coordinates': [35.21, 31.78, 280.5]},
+               'header': {'api': {'name': 'POWER Monthly and Annual API', 'version': 'v2.10.1'},
+                          'sources': ['MERRA2'], 'start': '19810101', 'end': '19841231'},
+               'parameters': {'PRECTOTCORR': {'units': 'mm/day'}},
+               'properties': {'parameter': {'PRECTOTCORR': rain}}}
+        parse = lambda: power_rain(json.dumps(raw).encode(), today)
+        result = dict(parse())
+        self.assertEqual(len(result), 48)
+        self.assertEqual((result['1981-02'], result['1984-02'], result['1984-03']), (28.0, 29.0, 0.0))
+        self.assertNotIn('1984-13', result)
+        rain['198402'] = -999.0
+        with self.assertRaises(ValueError):
+            parse()
+        del rain['198402']
+        with self.assertRaises(ValueError):
+            parse()
+        rain['198402'] = 1
+        raw['parameters']['PRECTOTCORR']['units'] = 'mm'
+        with self.assertRaises(ValueError):
+            parse()
+        self.assertTrue(power_url(date(1985, 1, 31)).endswith('end=1983'))
+        self.assertTrue(power_url(today).endswith('end=1984'))
+
     def test_committed_files_are_small_and_match_registry(self):
         for key, (url, _) in SOURCES.items():
             path = Path(f'data/indicators/{key}.json')
             x = json.loads(path.read_text())
             self.assertLess(path.stat().st_size, 25_000)
-            self.assertEqual(x['source'], url)
+            self.assertEqual(x['source'], url(date.fromisoformat(x['retrievedOn'])) if callable(url) else url)
             self.assertEqual(x['last'], x['rows'][-1][0])
             self.assertRegex(x['inputSha256'], r'^[a-f0-9]{64}$')

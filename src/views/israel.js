@@ -89,7 +89,7 @@ function indicatorDescriptor(config){
    const body=el('tbody',{},[...rows].reverse().map(([period,v])=>el('tr',{},el('th',{scope:'row'},el('bdi',{text:period})),el('td',{},el('bdi',{text:display(v)})))));
    return el('div',{class:'table-area'},table(`טבלה: ${config.label}`,[config.periodLabel,label],body));
   },
-  noResults:'לא נמצאו נתונים בתקופה הזאת.',footer:`מקור: ${config.source} · ללא שינוי בערכים`,
+  noResults:'לא נמצאו נתונים בתקופה הזאת.',footer:`מקור: ${config.source} · ${config.footerNote||'ללא שינוי בערכים'}`,
   views:{chart(node,{rows,label},isActive){
    const canvas=el('canvas',{role:'img','aria-label':`גרף: ${config.label}. הנתונים זמינים גם בטבלה.`});
    node.append(el('div',{class:'chart'},canvas));
