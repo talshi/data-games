@@ -1,0 +1,101 @@
+"""Publish annual aggregate counts from the open Knesset OData service."""
+import argparse
+import hashlib
+import json
+import os
+import re
+import sys
+from datetime import datetime, timezone
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
+
+from .indicators import OUTPUT, USER_AGENT, write_snapshot
+
+SOURCE = 'https://data.gov.il/api/3/action/package_show?id=odata'
+COUNT = 'https://knesset.gov.il/Odata/ParliamentInfo.svc/KNS_PlenumSession/$count'
+FIRST_YEAR = 2004
+FILE = 'knesset-plenum.json'
+
+
+def count_url(start, until):
+    return COUNT + '?' + urlencode({'$filter': f"StartDate ge datetime'{start}-01-01T00:00:00' and "
+                                                  f"StartDate lt datetime'{until}-01-01T00:00:00' and FinishDate ne null"})
+
+
+def fetch(url):
+    is_count = url.startswith(COUNT + '?')
+    limit = 64 if is_count else 65_536
+    headers = {'User-Agent': USER_AGENT, 'Accept': 'text/plain' if is_count else 'application/json'}
+    with urlopen(Request(url, headers=headers), timeout=15) as response:
+        raw = response.read(limit + 1)
+    if len(raw) > limit:
+        raise ValueError('Knesset response exceeds size limit')
+    return raw
+
+
+def verify_catalogue(raw):
+    doc = json.loads(raw)
+    result = doc['result']
+    declared = {v.get('url', '').rstrip('/') for v in result['resources']}
+    endpoints = {'http://knesset.gov.il/Odata/ParliamentInfo.svc', 'https://knesset.gov.il/Odata/ParliamentInfo.svc'}
+    if (doc['success'] is not True or result['name'] != 'odata' or result['organization']['name'] != 'knesset'
+            or result['isopen'] is not True or result['license_id'] != 'other-open' or result.get('license_url')
+            or not declared.intersection(endpoints)):
+        raise ValueError('Knesset package publisher, licence or service changed')
+
+
+def read_count(raw):
+    if not re.fullmatch(rb'[1-9][0-9]{0,4}\s*', raw):
+        raise ValueError('Invalid Knesset aggregate response')
+    return int(raw)
+
+
+def refresh(*, output=OUTPUT, today=None, fetcher=fetch, force=False):
+    today = today or datetime.now(timezone.utc).date()
+    # Leave January for final corrections before adding the previous calendar year.
+    last = today.year - (2 if today.month == 1 else 1)
+    if not FIRST_YEAR <= last:
+        raise ValueError('Invalid Knesset period')
+    path = output / FILE
+    old = json.loads(path.read_text()) if path.is_file() else None
+    if old and (old['schema'] != 1 or old['source'] != SOURCE or old['last'] > str(last)):
+        raise ValueError('Refusing to replace a newer or unrecognized Knesset snapshot')
+    if old and not force and old['last'] == str(last):
+        return f'knesset-plenum: unchanged through {last} (next year not yet due)'
+    verify_catalogue(fetcher(SOURCE))
+    rows = []
+    checks = hashlib.sha256()
+    for y in range(FIRST_YEAR, last + 1):
+        raw = fetcher(count_url(y, y + 1))
+        count = read_count(raw)
+        if count > 500:
+            raise ValueError('Unexpected yearly sitting count')
+        checks.update(f'{y}:{count}\n'.encode())
+        rows.append([str(y), count])
+    total_url = count_url(FIRST_YEAR, last + 1)
+    total = read_count(fetcher(total_url))
+    if sum(count for _, count in rows) != total:
+        raise ValueError('Yearly counts do not reconcile with the full-period count')
+    if old and rows == old['rows'] and old['total'] == total:
+        return f'knesset-plenum: unchanged through {last}'
+    result = {'schema': 1, 'source': SOURCE, 'totalSource': total_url, 'retrievedOn': today.isoformat(),
+              'last': str(last), 'inputSha256': checks.hexdigest(), 'total': total, 'rows': rows}
+    write_snapshot(path, result)
+    return f'knesset-plenum: updated through {last} ({len(rows)} calendar years)'
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--force', action='store_true', help='Recheck published years without waiting for a new year')
+    args = parser.parse_args()
+    try:
+        print(refresh(force=args.force))
+        return 0
+    except (ValueError, TypeError, KeyError, OSError) as exc:
+        warning = '::warning::' if os.getenv('GITHUB_ACTIONS') else ''
+        print(f'{warning}knesset-plenum: refresh failed, kept the previous snapshot ({type(exc).__name__})', file=sys.stderr)
+        return 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

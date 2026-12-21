@@ -103,3 +103,28 @@ for(const mobile of [false,true]) test(`Monthly planned bus trips, ${mobile?'mob
  if(mobile)expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(devices['iPhone 13'].viewport.width);
  expect(external).toEqual([]);
 });
+
+for(const mobile of [false,true]) test(`Knesset recorded plenum sittings, ${mobile?'mobile':'desktop'}`,async({page},info)=>{
+ const meetings=read('knesset-plenum');
+ if(mobile)await page.setViewportSize(devices['iPhone 13'].viewport);
+ const external=[];page.on('request',r=>{if(!r.url().startsWith(info.project.use.baseURL))external.push(r.url());});
+ await page.goto('/#catalog');
+ await page.getByRole('link',{name:'פתיחת ישיבות מליאה עם שעת סיום מתועדת'}).click();
+ await expect(page.getByRole('img',{name:/גרף: ישיבות מליאה עם שעת סיום מתועדת/})).toBeVisible();
+ await sourceShot(page,mobile?'plenum-mobile':'plenum-desktop');
+ await page.getByRole('button',{name:'פרטי המקור',exact:true}).click();
+ await expect(page.getByText(/לא מספר שעות, ימי עבודה או מדד לפעילות של חברי כנסת/)).toBeVisible();
+ await expect(page.getByRole('link',{name:'בדיקת הסכום במקור'})).toHaveAttribute('href',meetings.totalSource);
+ await page.getByRole('button',{name:'טבלה',exact:true}).click();
+ const table=page.getByRole('table');
+ await expect(table.getByRole('row').nth(1)).toContainText(`${meetings.rows.at(-1)[1]} ישיבות`);
+ await expect(table.getByRole('row')).toHaveCount(meetings.rows.length+1);
+ await expect(table.getByRole('row').last()).toContainText('2004');
+ await page.getByLabel('תקופה',{exact:true}).selectOption('5');
+ await expect(table.getByRole('row')).toHaveCount(6);
+ await page.getByRole('button',{name:'שמירת תצוגה בלוח'}).click();
+ await page.goto('/#board');
+ await expect(page.getByRole('table').getByRole('row')).toHaveCount(6);
+ if(mobile)expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(devices['iPhone 13'].viewport.width);
+ expect(external).toEqual([]);
+});
