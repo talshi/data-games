@@ -10,7 +10,7 @@ test('catalog and both official snapshots are usable, accurate, and independentl
  await page.addInitScript(()=>{const k='data-games.dashboard.v1';if(!localStorage.getItem(k))localStorage.setItem(k,JSON.stringify([{id:'v1',kind:'places',filters:{q:'ירושלים',country:''}}]));});
  await page.goto('/');
  await expect(page.getByRole('heading',{name:'קטלוג נתונים'})).toBeVisible();
- await expect(page.locator('.catalog-card')).toHaveCount(11); // Includes the open Knesset aggregate.
+ await expect(page.locator('.catalog-card')).toHaveCount(16); // Includes five independent survey sources.
  await shot(page,'phase-2-catalog-desktop');
  await page.getByRole('link',{name:'פתיחת שמות פרטיים לפי שנת לידה'}).click();
  await expect(page.getByRole('img',{name:/גרף שמות/})).toBeVisible();
@@ -22,6 +22,7 @@ test('catalog and both official snapshots are usable, accurate, and independentl
  await page.getByLabel('משנה',{exact:true}).press('Tab');
  await expect(page.locator('.caption')).toHaveText('4 שנות לידה · 2 שמות');
  await save(page);
+ await page.getByRole('button',{name:/מקומות ומפות/}).click();
  await page.getByRole('link',{name:'יישובים ומחוזות',exact:true}).click();
  await expect(page.locator('.caption')).toHaveText('1,017 יישובים');
  await page.getByRole('button',{name:'העמוד הבא'}).click();
@@ -66,6 +67,7 @@ test('mobile search, unavailable counts, group switching, and both layouts at 32
   await expect(page.getByRole('rowheader',{name:'2024'}).locator('..').getByRole('cell')).toHaveText(['0','2,257']);
   await page.setViewportSize({width:320,height:780});await noOverflow();
   await page.getByRole('button',{name:'פתיחת תפריט'}).tap();
+  await page.getByRole('button',{name:/מקומות ומפות/}).tap();
   await page.getByRole('link',{name:'יישובים ומחוזות',exact:true}).tap();
   await page.getByRole('combobox',{name:'מחוז'}).selectOption('דרום');
   await page.getByRole('searchbox').fill('שחר');

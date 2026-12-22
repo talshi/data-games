@@ -2,6 +2,9 @@ import './style.css';
 import {el,icon,icons,icoButton,empty} from './views/dom.js';
 import {explorer} from './views/explorer.js';
 import {israelExplorer,israelSource} from './views/israel.js';
+import {topicNavigation} from './views/topics.js';
+import {surveyCatalog} from './catalog/survey.js';
+import {surveyExplorer,surveySource} from './views/survey.js';
 import {coastCatalog} from './catalog/coast.js';
 import {indicatorCatalog} from './catalog/indicators.js';
 import {israelCatalog} from './catalog/israel.js';
@@ -11,7 +14,7 @@ import {catalog,manifest} from './catalog/index.js';
 import {version} from '../package.json';
 import {addSaved,readSaved,writeSaved} from './dashboard/store.js';
 const localCatalog={...israelCatalog,transit:transitCatalog,cpi:indicatorCatalog.cpi,'jerusalem-rainfall':indicatorCatalog['jerusalem-rainfall'],'planned-bus-trips':indicatorCatalog['planned-bus-trips'],'coastal-lines':coastCatalog,'knesset-plenum':indicatorCatalog['knesset-plenum']};
-const addedCatalog={...localCatalog,...indicatorCatalog};
+const addedCatalog={...localCatalog,...indicatorCatalog,...surveyCatalog};
 const routes={catalog:{label:'קטלוג נתונים',icon:'database'},...Object.fromEntries(Object.entries(addedCatalog).map(([key,config])=>[key,{label:config.short,icon:config.icon}])),places:{label:'יישובים בעולם',icon:'map'},wiki:{label:'צפיות בוויקיפדיה',icon:'chart-no-axes-combined'},board:{label:'הלוח שלי',icon:'layout-dashboard'}};
 const app=document.querySelector('#app');
 const main=el('main',{id:'main',tabindex:'-1'});
@@ -26,11 +29,12 @@ const header=el('header',{class:'mobile-bar'},brand(),menu);
 const shade=el('button',{class:'shade',type:'button','aria-label':'סגירת תפריט',onClick:()=>setMenu(false)});
 const versionLabel=`גרסה ${version}`;
 function release(){
- const dialog=el('dialog',{class:'release'},el('div',{class:'card-head'},el('h2',{text:versionLabel}),icoButton('x','סגירה',()=>dialog.close())),el('ul',{},['נוספה סדרה שנתית של ישיבות מליאה עם שעת סיום מתועדת במאגר הכנסת.','נוספה מפה לימודית של קווי שמירת הסביבה בחוף הים התיכון מתוך נתוני מפ״י.','נוסף מאגר חודשי של נסיעות אוטובוס שאושרו לתכנון, על בסיס נתוני משרד התחבורה.','נוספה סדרת המשקעים החודשיים באזור ירושלים ממודל NASA POWER, עם גרף וטבלה.','נוספו מדד המחירים לצרכן בישראל וסדרת הטמפרטורה העולמית של NASA GISS, עם גרף, טבלה ושמירה בלוח.','נוספה מפת תחנות תחבורה ציבורית עם טבלה תואמת. אפשר לסנן לפי יישוב וסוג תחבורה ולשמור כל תצוגה בלוח. המאגר אינו כולל לוחות זמנים או מידע בזמן אמת.','במאגר השמות אפשר להציג שם אחד, להשוות עד חמישה שמות או לראות את דירוג עשרת השמות הנפוצים לפי שנה וקבוצה.','נוסף קטלוג נתונים עם שמות פרטיים מהלמ״ס ויישובים ומחוזות מהמשרד להגנת הסביבה. אפשר לשמור תצוגות משני המקורות ללוח המקומי.'].map(text=>el('li',{text}))));
+ const dialog=el('dialog',{class:'release'},el('div',{class:'card-head'},el('h2',{text:versionLabel}),icoButton('x','סגירה',()=>dialog.close())),el('ul',{},['תפריט הצד מקבץ מאגרים לפי נושא. הקטלוג והלוח נשארים גלויים תמיד.','נוספו חמישה מאגרים לחקירה: תמהיל חשמל, אוכלוסיית מדינות, רעידות אדמה, פחמן דו־חמצני ותיקופי אוטובוסים.','נוספה סדרה שנתית של ישיבות מליאה עם שעת סיום מתועדת במאגר הכנסת.','נוספה מפה לימודית של קווי שמירת הסביבה בחוף הים התיכון מתוך נתוני מפ״י.','נוסף מאגר חודשי של נסיעות אוטובוס שאושרו לתכנון, על בסיס נתוני משרד התחבורה.','נוספה סדרת המשקעים החודשיים באזור ירושלים ממודל NASA POWER, עם גרף וטבלה.','נוספו מדד המחירים לצרכן בישראל וסדרת הטמפרטורה העולמית של NASA GISS, עם גרף, טבלה ושמירה בלוח.','נוספה מפת תחנות תחבורה ציבורית עם טבלה תואמת. אפשר לסנן לפי יישוב וסוג תחבורה ולשמור כל תצוגה בלוח. המאגר אינו כולל לוחות זמנים או מידע בזמן אמת.','במאגר השמות אפשר להציג שם אחד, להשוות עד חמישה שמות או לראות את דירוג עשרת השמות הנפוצים לפי שנה וקבוצה.','נוסף קטלוג נתונים עם שמות פרטיים מהלמ״ס ויישובים ומחוזות מהמשרד להגנת הסביבה. אפשר לשמור תצוגות משני המקורות ללוח המקומי.'].map(text=>el('li',{text}))));
  dialog.addEventListener('close',()=>dialog.remove());document.body.append(dialog);icons();dialog.showModal();
 }
 sidebar.append(brand(),nav,el('button',{class:'version',type:'button',onClick:release,text:versionLabel}));
 app.append(sidebar,header,shade,main,toasts);
+const updateNavigation=topicNavigation(nav,routes,()=>setMenu(false));
 function setMenu(open){app.classList.toggle('menu-open',open);menu.setAttribute('aria-expanded',String(open));menu.setAttribute('aria-label',open?'סגירת תפריט':'פתיחת תפריט');}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&app.classList.contains('menu-open')){setMenu(false);menu.focus();}});
 function toast(text){clearTimeout(toastTimer);toasts.replaceChildren(el('div',{class:'toast',text}));toastTimer=setTimeout(()=>toasts.replaceChildren(),3300);}
@@ -45,13 +49,13 @@ function remove(id){try{const list=saved.filter(x=>x.id!==id);writeSaved(list);s
 function render(){
  chosen=Object.hasOwn(routes,location.hash.slice(1))?location.hash.slice(1):'catalog';
  document.title=`${routes[chosen].label} | משחקי הדאטה`;
- nav.replaceChildren(...Object.entries(routes).map(([id,item])=>el('a',{class:'nav-item',href:'#'+id,'aria-current':chosen===id?'page':null,onClick:()=>setMenu(false)},icon(item.icon),el('span',{text:item.label}))));
+ updateNavigation(chosen);
  setMenu(false); active.forEach(v=>v.destroy());active=[];main.replaceChildren();
  const head=el('div',{class:'screen-head'},el('span',{class:'section-label'},icon(chosen==='board'?'layout-dashboard':'compass'),chosen==='board'?'תצוגות שמורות':'מקורות נתונים'),el('h1',{text:routes[chosen].label}));
  main.append(head);
  if(chosen==='catalog'){
   head.append(el('p',{class:'secondary',text:'בחרו מקור, חפשו בנתונים ושמרו תצוגות ללוח שלכם.'}));
-  main.append(catalogSection('מקורות ישראליים',Object.keys(localCatalog)),catalogSection('מקורות נוספים',['places','wiki','global-temperature']));
+  main.append(catalogSection('מקורות ישראליים',[...Object.keys(localCatalog),'bus-validations']),catalogSection('מקורות נוספים',['places','wiki','global-temperature',...Object.keys(surveyCatalog).filter(id=>id!=='bus-validations')]));
  }else if(chosen==='board'){
   head.append(el('p',{class:'secondary',text:'התצוגות נשמרות רק בדפדפן הזה. כל תצוגה משתמשת במקור שלה.'}));
   if(!saved.length)main.append(el('article',{class:'surface'},empty('אין עדיין תצוגות שמורות','פתח מקור נתונים ושמור תצוגה מהכפתור עם סימן הסימנייה.')));
@@ -59,13 +63,13 @@ function render(){
  }else {const v=openExplorer(chosen,{onSave:save});active.push(v);main.append(v.element);}
  icons();
 }
-function openExplorer(id,options){if(id==='transit')return transitExplorer(options);return Object.hasOwn(addedCatalog,id)?israelExplorer(id,options):explorer(id,options);}
+function openExplorer(id,options){if(Object.hasOwn(surveyCatalog,id))return surveyExplorer(id,options);if(id==='transit')return transitExplorer(options);return Object.hasOwn(addedCatalog,id)?israelExplorer(id,options):explorer(id,options);}
 function catalogSection(label,ids){
  const cards=ids.map(id=>{
   const added=addedCatalog[id],config=added||catalog[id];
   const period=added?.period||(id==='places'?`גרסה ${manifest.natural.version}`:`עד ${manifest.wiki.latestCommon}`);
   const summary=added?.summary||(id==='places'?'מצאו יישובים בעולם במפה או בטבלה.':'השוו צפיות יומיות בערכים בוויקיפדיה בעברית.');
-  const source=id==='transit'?transitSource().element:added?israelSource(id):el('div',{class:'source-meta'},el('a',{href:config.href,target:'_blank',rel:'noreferrer',text:config.source}),'·',el('bdi',{text:period}));
+  const source=id==='transit'?transitSource().element:Object.hasOwn(surveyCatalog,id)?surveySource(id):added?israelSource(id):el('div',{class:'source-meta'},el('a',{href:config.href,target:'_blank',rel:'noreferrer',text:config.source}),'·',el('bdi',{text:period}));
   return el('article',{class:'surface catalog-card'},el('div',{class:'catalog-top'},el('span',{class:'catalog-icon'},icon(routes[id].icon)),el('h3',{text:config.label})),el('p',{class:'catalog-summary',text:summary}),source,el('a',{class:'catalog-open',href:'#'+id,'aria-label':'פתיחת '+config.label},'פתיחת המאגר',icon('chevron-left')));
  });
  return el('section',{class:'catalog-section'},el('h2',{text:label}),el('div',{class:'catalog-grid'},cards));

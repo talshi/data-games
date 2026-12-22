@@ -15,6 +15,7 @@ test('real snapshots: search, table, wiki, and persisted dashboard',async ({page
  await page.getByRole('button',{name:'ירושלים'}).click();
  await expect(page.locator('.leaflet-popup')).toContainText('ירושלים');
  await page.getByRole('button',{name:'שמירת תצוגה בלוח'}).click();
+ await page.getByRole('button',{name:/מדע, תרבות ויום/}).click();
  await page.getByRole('link',{name:'צפיות בוויקיפדיה'}).click();
  await expect(page.getByText('30 ימים · 2 ערכים')).toBeVisible();
  await page.getByRole('button',{name:'הצגת טבלה'}).click();
@@ -42,7 +43,7 @@ test('Android-size viewport: navigation, range, country and no horizontal page s
  const ctx = await browser.newContext({...devices['Pixel 7'],deviceScaleFactor:1,viewport:{width:390,height:844}});
  const page=await ctx.newPage();
  const noOverflow=async()=>expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
- const nav=async(name)=>{await page.getByRole('button',{name:'פתיחת תפריט'}).tap();await page.getByRole('link',{name,exact:true}).tap();};
+ const nav=async(name)=>{await page.getByRole('button',{name:'פתיחת תפריט'}).tap();if(name==='צפיות בוויקיפדיה')await page.getByRole('button',{name:/מדע, תרבות ויום/}).tap();await page.getByRole('link',{name,exact:true}).tap();};
  await page.goto('http://127.0.0.1:4173/#places');
  await expect(page.getByText(`${count} יישובים`)).toBeVisible({timeout:16000});
  await page.locator('.map-cluster').last().waitFor({state:'attached'});

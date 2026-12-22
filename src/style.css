@@ -26,3 +26,19 @@
 /* An expanding catalog must not push the release control below the viewport. */
 .sidebar nav{min-height:0;overflow:auto;scrollbar-width:thin}.sidebar .version{flex:none}
 @media(min-width:681px) and (max-height:800px){.sidebar{gap:19px}.sidebar nav{gap:4px}.sidebar .nav-item{min-height:38px;padding-block:8px}}
+
+.survey-matrix table{min-width:610px}.survey-matrix .table-wrap{max-height:none}.survey-matrix :is(td,th){white-space:nowrap}
+
+.sidebar nav{display:flex;flex-direction:column;overflow:visible;flex:1;gap:12px}
+.nav-fixed,.nav-topic-items{display:grid;gap:3px}
+.nav-topics{overflow:auto;min-height:0;scrollbar-width:thin;display:block;padding:3px 3px 6px;margin:-3px}
+.nav-topic+.nav-topic{margin-top:5px}
+.nav-topic-toggle{width:100%;display:flex;align-items:center;gap:6px;min-height:42px;padding:7px 9px;background:#1e4b41;border:1px solid #345e54;border-radius:8px;text-align:start;color:#f1fffa;font-weight:650;font-size:.85rem}
+.nav-topic-toggle:hover,.has-active-route>.nav-topic-toggle{background:#276253}
+.nav-topic-label{flex:1;min-width:0;line-height:1.25}
+.nav-topic-count{background:#183e36;border-radius:10px;padding:2px 5px;line-height:1.4;color:#d4e9e2;font-size:.72rem;font-variant-numeric:tabular-nums}
+.nav-topic-toggle svg{width:13px;height:13px;flex:none}.nav-topic-toggle[aria-expanded=true] svg{transform:rotate(-90deg)}
+.nav-topic-items{padding:4px 6px 3px 0}.nav-topic-items .nav-item{padding-inline:8px 5px;gap:7px;font-size:.82rem}.nav-topic-items .nav-item svg{flex:none;width:14px;height:14px}
+.sidebar .version{margin-top:0}
+
+.survey-scroll-tip{display:none;margin:6px 8px;color:var(--sub);font-size:.73rem}@media(max-width:680px){.survey-scroll-tip{display:block}}
