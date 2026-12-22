@@ -55,9 +55,9 @@ test('mobile navigation keeps pinned entries and one topic expanded',async({page
  await expect(nav.getByRole('link',{name:'קטלוג נתונים'})).toBeVisible();await expect(nav.getByRole('link',{name:'הלוח שלי'})).toBeVisible();
  await expect(nav.locator('.nav-topic')).toHaveCount(5);
  const sourceIds=await nav.locator('.nav-topic-items a').evaluateAll(as=>as.map(a=>a.getAttribute('href')));
- expect(sourceIds).toHaveLength(24);expect(new Set(sourceIds).size).toBe(24);
+ expect(sourceIds).toHaveLength(25);expect(new Set(sourceIds).size).toBe(25);
  const env=nav.getByRole('button',{name:/סביבה ואנרגיה/}),transport=nav.getByRole('button',{name:/תחבורה ובטיחות/});
- await expect(env).toHaveText(/8$/);await expect(transport).toHaveText(/4$/);
+ await expect(env).toHaveText(/8$/);await expect(transport).toHaveText(/5$/);
  await env.click();await expect(env).toHaveAttribute('aria-expanded','true');if(capture)await page.screenshot({path:`${capture}/topics-mobile.png`,animations:'disabled'});
  await transport.click();await expect(env).toHaveAttribute('aria-expanded','false');
  await expect(transport).toHaveAttribute('aria-expanded','true');
