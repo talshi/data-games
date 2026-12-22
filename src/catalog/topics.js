@@ -1,0 +1,9 @@
+// Topic membership is independent of catalog sections and durable route IDs.
+// Reserved IDs have no link or count until their matching source is live.
+export const topics=[
+ {id:'environment',label:'סביבה ואנרגיה',ids:['global-temperature','jerusalem-rainfall','station-rainfall','mauna-loa-co2','electricity-mix','coastal-lines','earthquakes','wildlife-observations']},
+ {id:'transport',label:'תחבורה ובטיחות',ids:['transit','planned-bus-trips','bus-validations','road-accidents']},
+ {id:'society',label:'אוכלוסייה וחברה',ids:['names','country-population','cpi','knesset-plenum']},
+ {id:'places',label:'מקומות ומפות',ids:['localities','places','osm-playgrounds','historical-maps']},
+ {id:'science',label:'מדע, תרבות ויום־יום',ids:['exoplanets','smithsonian','wiki','food-labels']},
+];
