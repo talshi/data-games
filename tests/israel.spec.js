@@ -10,7 +10,7 @@ test('catalog and both official snapshots are usable, accurate, and independentl
  await page.addInitScript(()=>{const k='data-games.dashboard.v1';if(!localStorage.getItem(k))localStorage.setItem(k,JSON.stringify([{id:'v1',kind:'places',filters:{q:'ירושלים',country:''}}]));});
  await page.goto('/');
  await expect(page.getByRole('heading',{name:'קטלוג נתונים'})).toBeVisible();
- await expect(page.locator('.catalog-card')).toHaveCount(16); // Includes five independent survey sources.
+ await expect(page.locator('.catalog-card')).toHaveCount(24); // Includes all thirteen independently browsable survey sources.
  await shot(page,'phase-2-catalog-desktop');
  await page.getByRole('link',{name:'פתיחת שמות פרטיים לפי שנת לידה'}).click();
  await expect(page.getByRole('img',{name:/גרף שמות/})).toBeVisible();

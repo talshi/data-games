@@ -10,7 +10,7 @@ export function readSaved(store=globalThis.localStorage) {
 }
 export function writeSaved(items,store=globalThis.localStorage){store.setItem(key,JSON.stringify(items));}
 export function addSaved(items,kind,filters,id=globalThis.crypto.randomUUID(),view){
-  const next={id,kind,filters,...((views.includes(view)||((kind==='transit'||kind==='coastal-lines'||kind==='earthquakes')&&view==='map'))?{view}:{})};
+  const next={id,kind,filters,...((views.includes(view)||((kind==='transit'||kind==='coastal-lines'||kind==='earthquakes'||kind==='osm-playgrounds')&&view==='map'))?{view}:{})};
   if(items.some(x=>x.kind===kind&&x.view===next.view&&JSON.stringify(x.filters)===JSON.stringify(filters)))return {status:'duplicate',items};
   if(items.length>=12)return {status:'full',items};
   return {status:'saved',items:[...items,next]};
