@@ -55,10 +55,10 @@ test('mobile navigation keeps pinned entries and one topic expanded',async({page
  await expect(nav.getByRole('link',{name:'קטלוג נתונים'})).toBeVisible();await expect(nav.getByRole('link',{name:'הלוח שלי'})).toBeVisible();
  await expect(nav.locator('.nav-topic')).toHaveCount(5);
  const sourceIds=await nav.locator('.nav-topic-items a').evaluateAll(as=>as.map(a=>a.getAttribute('href')));
- expect(sourceIds).toHaveLength(16);expect(new Set(sourceIds).size).toBe(16);
+ expect(sourceIds).toHaveLength(24);expect(new Set(sourceIds).size).toBe(24);
  const env=nav.getByRole('button',{name:/סביבה ואנרגיה/}),transport=nav.getByRole('button',{name:/תחבורה ובטיחות/});
- await expect(env).toHaveText(/6$/);await expect(transport).toHaveText(/3$/);
- await env.click();await expect(env).toHaveAttribute('aria-expanded','true');await shot(page,'topics-mobile');
+ await expect(env).toHaveText(/8$/);await expect(transport).toHaveText(/4$/);
+ await env.click();await expect(env).toHaveAttribute('aria-expanded','true');if(capture)await page.screenshot({path:`${capture}/topics-mobile.png`,animations:'disabled'});
  await transport.click();await expect(env).toHaveAttribute('aria-expanded','false');
  await expect(transport).toHaveAttribute('aria-expanded','true');
  await nav.getByRole('link',{name:'תיקופי אוטובוסים',exact:true}).click();
@@ -66,4 +66,64 @@ test('mobile navigation keeps pinned entries and one topic expanded',async({page
  await expect(nav).not.toBeVisible();
  await page.getByRole('button',{name:'פתיחת תפריט'}).click();
  await expect(nav.getByRole('link',{name:'תיקופי אוטובוסים',exact:true})).toHaveAttribute('aria-current','page');
+});
+
+test('measured rainfall uses distinct station IDs and expected missing-data notes',async({page})=>{
+ await page.goto('/#station-rainfall');
+ await expect(page.getByRole('img',{name:/גרף: גשם שנמדד/})).toBeVisible();
+ await page.getByRole('button',{name:'טבלה',exact:true}).click();
+ await page.getByLabel('תחנת מדידה').selectOption('251691');
+ await expect(page.getByRole('row').nth(1)).toContainText('2022-11');
+ await page.getByLabel('תחנת מדידה').selectOption('251692');
+ await expect(page.getByRole('row').nth(1)).toContainText('2026-10');
+ await page.getByRole('button',{name:'פרטי המקור',exact:true}).click();
+ await expect(page.getByText(/קוד הגשם שלהן הוא 0/)).toBeVisible();
+});
+test('road lookup filters real local records without treating a version as month data',async({page})=>{
+ await page.goto('/#road-accidents');
+ await expect(page.getByText('186 רשומות')).toBeVisible();
+ await page.getByLabel('מחוז').selectOption('ירושלים');
+ await page.getByLabel('מיון').selectOption('4');
+ await page.getByRole('searchbox').fill('אבו גוש');
+ const row=page.getByRole('row',{name:/אבו גוש/});await expect(row).toBeVisible();await expect(row).toContainText('152');await expect(row).toContainText('6');
+});
+test('editable exploration shows exoplanet factual counts and only high-level wildlife counts',async({page})=>{
+ await page.goto('/#exoplanets');
+ await expect(page.getByLabel('שיטת גילוי')).toHaveValue('Transit');
+ await page.getByLabel('שיטת גילוי').selectOption('Radial Velocity');
+ await page.getByRole('button',{name:'טבלה',exact:true}).click();
+ await expect(page.getByRole('row').nth(1)).toContainText('2025');
+ await page.goto('/#wildlife-observations');
+ await page.getByLabel('קבוצה רחבה').selectOption('6');
+ await page.getByRole('button',{name:'טבלה',exact:true}).click();
+ await expect(page.getByRole('row')).toHaveCount(13);
+ await expect(page.getByRole('row',{name:/^03/})).toContainText('141,227');
+ await page.getByRole('button',{name:'פרטי המקור',exact:true}).click();
+ await expect(page.getByText(/לשימוש לא מסחרי בלבד/)).toBeVisible();
+});
+test('OpenStreetMap filters geographic entities and credits/downloads the derivative, no tile requests',async({page})=>{
+ await page.setViewportSize({width:390,height:840});
+ const external=[];page.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:4173/'))external.push(r.url());});
+ await page.goto('/#osm-playgrounds');
+ await expect(page.locator('.leaflet-interactive')).toHaveCount(21);await shot(page,'playgrounds-mobile');
+ await page.getByLabel('סוג מיפוי').selectOption('way');await expect(page.locator('.leaflet-interactive')).toHaveCount(5);
+ await page.getByRole('button',{name:'טבלה',exact:true}).click();await expect(page.getByRole('row')).toHaveCount(6);
+ await page.getByRole('button',{name:'פרטי המקור',exact:true}).click();
+ await expect(page.getByRole('link',{name:'הורדת תצוגת הנתונים (JSON)'})).toBeVisible();
+ expect(external).toEqual([]);
+});
+test('museums keep item-specific attribution and local verified thumbnails; NLI links out',async({page})=>{
+ await page.goto('/#smithsonian');await expect(page.getByText('12 פריטים',{exact:true})).toBeVisible();
+ const img=page.locator('.survey-object img').first();await expect.poll(()=>img.evaluate(i=>i.naturalWidth)).toBeGreaterThan(100);
+ await expect(page.getByRole('link',{name:/פתיחת תמונה במקור: Escutcheon/})).toHaveAttribute('href',/ids\.si\.edu/);
+ await shot(page,'smithsonian-desktop');
+ await page.getByRole('searchbox').fill('earrings');await expect(page.locator('.survey-object')).toHaveCount(1);await expect(page.getByText('CC0',{exact:true})).toBeVisible();
+ await page.goto('/#historical-maps');await expect(page.locator('.survey-object')).toHaveCount(3);
+ await expect(page.locator('.survey-object img')).toHaveCount(0);
+ await expect(page.getByRole('link',{name:/פתיחת פריט במקור: Modern Jerusalem/})).toHaveAttribute('href',/nli\.org\.il/);
+});
+test('food exploration exports only an aggregate, not product records',async({page})=>{
+ await page.goto('/#food-labels');await expect(page.getByRole('img',{name:/גרף: סוכר/})).toBeVisible();
+ await page.getByRole('button',{name:'טבלה',exact:true}).click();await expect(page.getByRole('row')).toHaveCount(8);
+ const counts=await page.getByRole('cell').allTextContents();expect(counts.map(Number).reduce((a,b)=>a+b,0)).toBe(40);
 });

@@ -24,7 +24,14 @@ export function topicNavigation(nav,routes,closeMenu){
    item.classList.toggle('has-active-route',t.ids.includes(chosen));
   }
   for(const a of nav.querySelectorAll('a')){
-   if(a.getAttribute('href')==='#'+chosen)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
+   if(a.getAttribute('href')==='#'+chosen){
+    a.setAttribute('aria-current','page');
+    const panel=a.closest('.nav-topic-items');
+    if(mobile.matches&&panel&&!panel.hidden&&panel.clientHeight){
+     const offset=a.getBoundingClientRect().top-panel.getBoundingClientRect().top;
+     if(offset<0||offset+a.offsetHeight>panel.clientHeight)panel.scrollTop+=offset;
+    }
+   }else a.removeAttribute('aria-current');
   }
  }
  mobile.addEventListener('change',sync);

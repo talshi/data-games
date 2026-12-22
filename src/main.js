@@ -14,6 +14,7 @@ import {catalog,manifest} from './catalog/index.js';
 import {version} from '../package.json';
 import {addSaved,readSaved,writeSaved} from './dashboard/store.js';
 const localCatalog={...israelCatalog,transit:transitCatalog,cpi:indicatorCatalog.cpi,'jerusalem-rainfall':indicatorCatalog['jerusalem-rainfall'],'planned-bus-trips':indicatorCatalog['planned-bus-trips'],'coastal-lines':coastCatalog,'knesset-plenum':indicatorCatalog['knesset-plenum']};
+const surveyLocal=['bus-validations','station-rainfall','road-accidents','osm-playgrounds','historical-maps','wildlife-observations'];
 const addedCatalog={...localCatalog,...indicatorCatalog,...surveyCatalog};
 const routes={catalog:{label:'קטלוג נתונים',icon:'database'},...Object.fromEntries(Object.entries(addedCatalog).map(([key,config])=>[key,{label:config.short,icon:config.icon}])),places:{label:'יישובים בעולם',icon:'map'},wiki:{label:'צפיות בוויקיפדיה',icon:'chart-no-axes-combined'},board:{label:'הלוח שלי',icon:'layout-dashboard'}};
 const app=document.querySelector('#app');
@@ -29,7 +30,7 @@ const header=el('header',{class:'mobile-bar'},brand(),menu);
 const shade=el('button',{class:'shade',type:'button','aria-label':'סגירת תפריט',onClick:()=>setMenu(false)});
 const versionLabel=`גרסה ${version}`;
 function release(){
- const dialog=el('dialog',{class:'release'},el('div',{class:'card-head'},el('h2',{text:versionLabel}),icoButton('x','סגירה',()=>dialog.close())),el('ul',{},['תפריט הצד מקבץ מאגרים לפי נושא. הקטלוג והלוח נשארים גלויים תמיד.','נוספו חמישה מאגרים לחקירה: תמהיל חשמל, אוכלוסיית מדינות, רעידות אדמה, פחמן דו־חמצני ותיקופי אוטובוסים.','נוספה סדרה שנתית של ישיבות מליאה עם שעת סיום מתועדת במאגר הכנסת.','נוספה מפה לימודית של קווי שמירת הסביבה בחוף הים התיכון מתוך נתוני מפ״י.','נוסף מאגר חודשי של נסיעות אוטובוס שאושרו לתכנון, על בסיס נתוני משרד התחבורה.','נוספה סדרת המשקעים החודשיים באזור ירושלים ממודל NASA POWER, עם גרף וטבלה.','נוספו מדד המחירים לצרכן בישראל וסדרת הטמפרטורה העולמית של NASA GISS, עם גרף, טבלה ושמירה בלוח.','נוספה מפת תחנות תחבורה ציבורית עם טבלה תואמת. אפשר לסנן לפי יישוב וסוג תחבורה ולשמור כל תצוגה בלוח. המאגר אינו כולל לוחות זמנים או מידע בזמן אמת.','במאגר השמות אפשר להציג שם אחד, להשוות עד חמישה שמות או לראות את דירוג עשרת השמות הנפוצים לפי שנה וקבוצה.','נוסף קטלוג נתונים עם שמות פרטיים מהלמ״ס ויישובים ומחוזות מהמשרד להגנת הסביבה. אפשר לשמור תצוגות משני המקורות ללוח המקומי.'].map(text=>el('li',{text}))));
+ const dialog=el('dialog',{class:'release'},el('div',{class:'card-head'},el('h2',{text:versionLabel}),icoButton('x','סגירה',()=>dialog.close())),el('ul',{},['נוספו שמונה מאגרים נוספים לחקירה עצמאית, כולל גשם נמדד, מגוון ביולוגי, אסטרונומיה, בטיחות וארכיונים.','תפריט הצד מקבץ מאגרים לפי נושא. הקטלוג והלוח נשארים גלויים תמיד.','נוספו חמישה מאגרים לחקירה: תמהיל חשמל, אוכלוסיית מדינות, רעידות אדמה, פחמן דו־חמצני ותיקופי אוטובוסים.','נוספה סדרה שנתית של ישיבות מליאה עם שעת סיום מתועדת במאגר הכנסת.','נוספה מפה לימודית של קווי שמירת הסביבה בחוף הים התיכון מתוך נתוני מפ״י.','נוסף מאגר חודשי של נסיעות אוטובוס שאושרו לתכנון, על בסיס נתוני משרד התחבורה.','נוספה סדרת המשקעים החודשיים באזור ירושלים ממודל NASA POWER, עם גרף וטבלה.','נוספו מדד המחירים לצרכן בישראל וסדרת הטמפרטורה העולמית של NASA GISS, עם גרף, טבלה ושמירה בלוח.','נוספה מפת תחנות תחבורה ציבורית עם טבלה תואמת. אפשר לסנן לפי יישוב וסוג תחבורה ולשמור כל תצוגה בלוח. המאגר אינו כולל לוחות זמנים או מידע בזמן אמת.','במאגר השמות אפשר להציג שם אחד, להשוות עד חמישה שמות או לראות את דירוג עשרת השמות הנפוצים לפי שנה וקבוצה.','נוסף קטלוג נתונים עם שמות פרטיים מהלמ״ס ויישובים ומחוזות מהמשרד להגנת הסביבה. אפשר לשמור תצוגות משני המקורות ללוח המקומי.'].map(text=>el('li',{text}))));
  dialog.addEventListener('close',()=>dialog.remove());document.body.append(dialog);icons();dialog.showModal();
 }
 sidebar.append(brand(),nav,el('button',{class:'version',type:'button',onClick:release,text:versionLabel}));
@@ -55,7 +56,7 @@ function render(){
  main.append(head);
  if(chosen==='catalog'){
   head.append(el('p',{class:'secondary',text:'בחרו מקור, חפשו בנתונים ושמרו תצוגות ללוח שלכם.'}));
-  main.append(catalogSection('מקורות ישראליים',[...Object.keys(localCatalog),'bus-validations']),catalogSection('מקורות נוספים',['places','wiki','global-temperature',...Object.keys(surveyCatalog).filter(id=>id!=='bus-validations')]));
+  main.append(catalogSection('מקורות ישראליים',[...Object.keys(localCatalog),...surveyLocal]),catalogSection('מקורות נוספים',['places','wiki','global-temperature',...Object.keys(surveyCatalog).filter(id=>!surveyLocal.includes(id))]));
  }else if(chosen==='board'){
   head.append(el('p',{class:'secondary',text:'התצוגות נשמרות רק בדפדפן הזה. כל תצוגה משתמשת במקור שלה.'}));
   if(!saved.length)main.append(el('article',{class:'surface'},empty('אין עדיין תצוגות שמורות','פתח מקור נתונים ושמור תצוגה מהכפתור עם סימן הסימנייה.')));
