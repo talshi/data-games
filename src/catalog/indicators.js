@@ -12,7 +12,19 @@ import {last as busLast,retrievedOn as busDate,source as busSource} from '../../
 import plenumURL from '../../data/indicators/knesset-plenum.json?url';
 import {last as plenumLast,retrievedOn as plenumDate,source as plenumSource,totalSource as plenumTotalSource} from '../../data/indicators/knesset-plenum.json';
 
+import levelURL from '../../data/indicators/kinneret-level.json?url';
+import {last as levelLast,retrievedOn as levelDate,source as levelSource,lastObserved as levelObserved,lastMonthPartial as levelPartial} from '../../data/indicators/kinneret-level.json';
+
 export const indicatorCatalog={
+ 'kinneret-level':{label:'מפלס הכנרת',short:'מפלס הכנרת',icon:'chart-no-axes-combined',
+  source:'רשות המים',href:levelSource,period:`1966-09 · ${levelLast}`,retrievedOn:levelDate,last:levelLast,
+  summary:'איך השתנה מפלס הכנרת לאורך השנים? אפשר להשוות בין הממוצע, המינימום והמקסימום בכל חודש.',
+  note:'הממוצע, המינימום והמקסימום מחושבים רק לפי הימים שבהם רשות המים פרסמה מדידה. לא השלמנו ימים ללא מדידה. חודש ללא מדידות נשאר חסר בגרף ובטבלה. בחלק מהחודשים יש מעט ימי מדידה, במיוחד בתחילת הסדרה. הערכים השליליים הם מטרים מתחת לפני הים.',
+  license:'https://www.data.gov.il/he/terms-of-use',views:['chart','table'],url:levelURL,
+  visibleNote:levelPartial?`החודש האחרון חלקי. המדידה האחרונה במאגר: ${levelObserved}`:`המדידה האחרונה במאגר: ${levelObserved}`,
+  footerNote:'ערכים לפי ימי המדידה בלבד · לא הושלמו ימים חסרים',
+  firstYear:1966,periodLabel:'חודש',unit:'מ׳',digits:3,defaultRange:'5',xTickPadding:16,beginAtZero:false,
+  measurementDays:true,rangeLabels:{'5':'5 שנים','10':'10 שנים'},metrics:[{id:'mean',label:'ממוצע חודשי'},{id:'min',label:'מינימום חודשי'},{id:'max',label:'מקסימום חודשי'}]},
  cpi:{label:'מדד המחירים לצרכן בישראל',short:'מדד המחירים',icon:'chart-no-axes-combined',
   source:'הלשכה המרכזית לסטטיסטיקה',href:cpiSource,period:`2010-01 · ${cpiLast}`,retrievedOn:cpiRetrieved,last:cpiLast,
   summary:'בדקו איך מדד המחירים השתנה מחודש לחודש ולעומת אותו חודש בשנה הקודמת.',

@@ -1,0 +1,33 @@
+import {test,expect} from '@playwright/test';
+import fs from 'node:fs';
+const snapshot=JSON.parse(fs.readFileSync('data/indicators/kinneret-level.json','utf8'));
+const n=v=>new Intl.NumberFormat('he-IL',{minimumFractionDigits:3,maximumFractionDigits:3}).format(v);
+const out=process.env.KINNERET_PREVIEW_DIR;
+
+for(const width of [1280,390]) test(`Kinneret sourced monthly chart and table, ${width}px`,async({page})=>{
+ await page.setViewportSize({width,height:900});
+ await page.goto('/#catalog');await page.getByRole('link',{name:'פתיחת מפלס הכנרת'}).click();
+ await expect(page.getByRole('img',{name:/גרף: מפלס הכנרת/})).toBeVisible();
+ await expect(page.getByText(/המדידה האחרונה במאגר/)).toContainText(snapshot.lastObserved);
+ if(snapshot.lastMonthPartial)await expect(page.getByText(/החודש האחרון חלקי/)).toBeVisible();
+ await page.getByRole('button',{name:'פרטי המקור',exact:true}).click();
+ await expect(page.getByRole('link',{name:'רשות המים'})).toHaveAttribute('href',snapshot.source);
+ await expect(page.getByRole('link',{name:'רישיון שימוש'})).toHaveAttribute('href','https://www.data.gov.il/he/terms-of-use');
+ if(out&&width===1280) await page.screenshot({path:`${out}/kinneret-desktop.png`,fullPage:true});
+ await page.getByRole('button',{name:'טבלה',exact:true}).click();
+ const table=page.getByRole('table');const row=table.getByRole('row').nth(1);const latest=snapshot.rows.at(-1);
+ await expect(table.getByRole('columnheader',{name:'ימי מדידה'})).toBeVisible();
+ await expect(row.getByRole('cell').nth(0)).toContainText(n(latest[1]));
+ await expect(row.getByRole('cell').nth(1)).toHaveText(String(latest[4]));
+ await page.getByLabel('מדד לתצוגה').selectOption('min');await expect(row.getByRole('cell').nth(0)).toContainText(n(latest[2]));
+ await page.getByLabel('מדד לתצוגה').selectOption('max');await expect(row.getByRole('cell').nth(0)).toContainText(n(latest[3]));
+ if(out&&width===390) await page.screenshot({path:`${out}/kinneret-mobile.png`,fullPage:true});
+ await page.getByLabel('תקופה',{exact:true}).selectOption('all');
+ const missing=table.getByRole('row').filter({hasText:'1988-07'});
+ await expect(missing.getByRole('cell').nth(0)).toHaveText('לא נמדד');await expect(missing.getByRole('cell').nth(1)).toHaveText('0');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
+ await page.getByRole('button',{name:'שמירת תצוגה בלוח'}).click();
+ if(width<680)await page.getByRole('button',{name:'פתיחת תפריט'}).click();
+ await page.getByRole('navigation').getByRole('link',{name:'הלוח שלי'}).click();
+ await page.reload();await expect(page.getByRole('table').getByRole('row').nth(1)).toContainText(n(latest[3]));
+});

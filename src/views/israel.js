@@ -81,22 +81,22 @@ function indicatorDescriptor(config){
   controls(f,set){
    return {element:el('div',{class:'israel-filters locality-filters'},
     config.metrics.length>1?select('מדד לתצוגה',config.metrics.map(m=>[m.id,m.label]),f.metric,value=>set({metric:value})):null,
-    select('תקופה',Object.entries(rangeOptions),f.range,value=>set({range:value})))};
+    select('תקופה',Object.entries({...rangeOptions,...config.rangeLabels}),f.range,value=>set({range:value})))};
   },
   result(snapshot,f){
    const rows=indicatorRows(snapshot,f,config);
    return {rows,label:metric(f),hasData:rows.length>0,count:`${number(rows.length)} תצפיות`};
   },
   table({rows,label}){
-   const body=el('tbody',{},[...rows].reverse().map(([period,v])=>el('tr',{},el('th',{scope:'row'},el('bdi',{text:period})),el('td',{},el('bdi',{text:display(v)})))));
-   return el('div',{class:'table-area'},table(`טבלה: ${config.label}`,[config.periodLabel,label],body));
+   const body=el('tbody',{},[...rows].reverse().map(([period,v,days])=>el('tr',{},el('th',{scope:'row'},el('bdi',{text:period})),el('td',{},v===null?'לא נמדד':el('bdi',{text:display(v)})),config.measurementDays?cell(number(days)):null)));
+   return el('div',{class:'table-area'},table(`טבלה: ${config.label}`,[config.periodLabel,label,...(config.measurementDays?['ימי מדידה']:[])],body));
   },
   noResults:'לא נמצאו נתונים בתקופה הזאת.',footer:`מקור: ${config.source} · ${config.footerNote||'ללא שינוי בערכים'}`,
   views:{chart(node,{rows,label},isActive){
    const canvas=el('canvas',{role:'img','aria-label':`גרף: ${config.label}. הנתונים זמינים גם בטבלה.`});
    node.append(el('div',{class:'chart'},canvas));
    return import('./chart.js').then(({createSeriesChart})=>isActive()&&canvas.isConnected?createSeriesChart(canvas,
-    rows.map(r=>r[0]),[{label,data:rows.map(r=>r[1])}],{yLabel:config.unit,formatValue:display,tickPrecision:config.digits,xTickPadding:config.xTickPadding}):null);
+    rows.map(r=>r[0]),[{label,data:rows.map(r=>r[1])}],{yLabel:config.unit,formatValue:display,tickPrecision:config.digits,xTickPadding:config.xTickPadding,beginAtZero:config.beginAtZero,tooltipDetails:config.measurementDays?i=>`ימי מדידה: ${number(rows[i][2])}`:undefined}):null);
   }}
  };
 }
@@ -253,6 +253,7 @@ export function israelExplorer(kind,{initial,initialView,onSave,onRemove,compact
  const surface=el('article',{class:`surface israel-surface${compact?' compact':''}`},
   el('div',{class:'card-head'},el('div',{},el(compact?'h3':'h2',{text:source.label}),israelSource(kind)),el('div',{class:'card-actions'},save,remove)),
   summary||controls.element,
+  source.visibleNote?el('p',{class:'israel-message'},source.visibleNote.split(/(\d{4}-\d{2}-\d{2})/).map((t,i)=>i%2?el('bdi',{dir:'ltr',class:'indicator-date',text:t}):t)):null,
   el('div',{class:'israel-view-bar'},el('span',{text:'תצוגה'}),modes||el('strong',{text:viewText[view]})),output,
   el('div',{class:'view-foot'},caption,el('span',{text:descriptor.footer})));
  let loading=false;

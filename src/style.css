@@ -47,3 +47,5 @@
 @media(max-width:840px){.survey-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:430px){.survey-gallery{grid-template-columns:1fr}}
 
 @media(max-width:680px){.nav-topic-items{max-block-size:min(24dvh,160px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#71978b #1e4b41}.nav-topic-items .nav-item{min-height:38px}}
+
+.indicator-date{display:inline-block;white-space:nowrap}
