@@ -32,6 +32,9 @@ jobs:
       - name: Check the Ministry of Transport monthly snapshot
         continue-on-error: true
         run: python -m scripts.ingest.bus_service
+      - name: Check the Water Authority monthly Kinneret snapshot
+        continue-on-error: true
+        run: python -m scripts.ingest.kinneret
       - name: Check the Knesset annual snapshot
         continue-on-error: true
         run: python -m scripts.ingest.plenum
