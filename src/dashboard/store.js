@@ -1,6 +1,6 @@
 import {surveyIds} from '../catalog/survey-ids.js';
 const key='data-games.dashboard.v1';
-const kinds=['wiki','places','names','localities','transit','cpi','global-temperature','kinneret-level','dead-sea-level','jerusalem-rainfall','planned-bus-trips','coastal-lines','knesset-plenum',...surveyIds];
+const kinds=['wiki','places','names','localities','transit','cpi','aliyah-monthly','global-temperature','kinneret-level','dead-sea-level','jerusalem-rainfall','planned-bus-trips','coastal-lines','knesset-plenum',...surveyIds];
 const views=['chart','table','rank'];
 export function readSaved(store=globalThis.localStorage) {
   try {
