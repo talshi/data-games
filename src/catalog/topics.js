@@ -5,5 +5,5 @@ export const topics=[
  {id:'transport',label:'תחבורה ובטיחות',ids:['transit','planned-bus-trips','bus-validations','bus-comparison','road-accidents']},
  {id:'society',label:'אוכלוסייה וחברה',ids:['names','country-population','cpi','knesset-plenum']},
  {id:'places',label:'מקומות ומפות',ids:['localities','places','osm-playgrounds','historical-maps']},
- {id:'science',label:'מדע, תרבות ויום־יום',ids:['exoplanets','smithsonian','wiki','food-labels']},
+ {id:'science',label:'מדע, תרבות ויום־יום',ids:['exoplanets','smithsonian','uk-museum-visits','wiki','food-labels']},
 ];

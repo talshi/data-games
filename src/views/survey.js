@@ -12,7 +12,7 @@ function load(url){
 }
 export function surveySource(id){
  const c=surveyCatalog[id];
- const note=el('div',{class:'source-note israel-source-note',hidden:''},el('p',{text:c.note}),el('p',{},'הורדת תמונת המצב: ',el('bdi',{text:c.retrievedOn})),el('p',{},link(c.license,c.licenseLabel||'תנאי שימוש'),c.about?' · ':null,c.about?link(c.about,'קישור לפרסום או לקובץ'):null,c.download?' · ':null,c.download?el('a',{href:c.url,download:`${id}.json`,text:'הורדת תצוגת הנתונים (JSON)'}):null));
+ const note=el('div',{class:'source-note israel-source-note',hidden:''},el('p',{text:c.note}),el('p',{},'הורדת תמונת המצב: ',el('bdi',{text:c.retrievedOn})),el('p',{},link(c.license,c.licenseLabel||'תנאי שימוש'),c.about?' · ':null,c.about?link(c.about,c.aboutLabel||'קישור לפרסום או לקובץ'):null,c.download?' · ':null,c.download?el('a',{href:c.url,download:`${id}.json`,text:'הורדת תצוגת הנתונים (JSON)'}):null));
  const button=icoButton('info','פרטי המקור',()=>{note.hidden=!note.hidden;button.setAttribute('aria-expanded',String(!note.hidden));},{class:'source-help',attrs:{'aria-expanded':'false'}});
  return el('div',{},el('div',{class:'source-meta'},link(c.href,c.source),' · ',el('bdi',{text:c.period}),button),note);
 }
@@ -43,11 +43,11 @@ function fillSeries(rows){
 }
 export function surveyExplorer(id,{initial,initialView,onSave,onRemove,compact=false}={}){
  const c=surveyCatalog[id],visual=c.matrix||c.records||c.gallery?'table':c.map?'map':'chart';
- const output=el('div',{class:'output'},pending()),controls=el('div',{class:'israel-filters locality-filters'}),status=el('div',{class:'view-foot','aria-live':'polite'}),bar=el('div',{class:'israel-view-bar'});
+ const output=el('div',{class:'output'},pending()),controls=el('div',{class:`israel-filters locality-filters${c.stackFilters?' survey-stack-filters':''}`}),status=el('div',{class:'view-foot','aria-live':'polite'}),bar=el('div',{class:'israel-view-bar'});
  let dead=false,token=0,presentation,raw,f,view=initialView==='table'?'table':visual;
  const groupMap=new Map();
  const action=compact?icoButton('trash-2','הסרה מהלוח',()=>onRemove?.()):icoButton('bookmark','שמירת תצוגה בלוח',()=>{if(f)onSave?.(id,{...f},view);},{class:'save-view',attrs:{disabled:''}});
- const article=el('article',{class:`surface israel-surface${compact?' compact':''}`},el('div',{class:'card-head'},el('div',{},el('h2',{text:c.label}),surveySource(id)),action),controls,bar,output,status);
+ const article=el('article',{class:`surface israel-surface${compact?' compact':''}`},el('div',{class:'card-head'},el('div',{},el('h2',{text:c.label}),surveySource(id)),action),controls,c.visibleNote?el('p',{class:'israel-message',text:c.visibleNote}):null,bar,output,status);
  function update(patch){Object.assign(f,patch);render();}
  const labelFor=(group,label)=>c.groupNames?.[group]||groupLabel(group,label);
  function render(){
@@ -81,7 +81,7 @@ export function surveyExplorer(id,{initial,initialView,onSave,onRemove,compact=f
    const group=groupMap.get(f.group);
    rows=f.span==='all'?group[2]:group[2].slice(-Number(f.span));
   }
-  status.replaceChildren(el('span',{class:'caption',text:`${number(rows.length)} ${c.osm?'ישויות':c.map?'אירועים':'תצפיות'}`}),el('span',{text:c.osm?'ישויות ממופות · לא ספירת מתחמים':c.map?'תאריכים ב־UTC · לא מפת סיכון':c.unit}));
+  status.replaceChildren(el('span',{class:'caption',text:`${number(rows.length)} ${c.osm?'ישויות':c.map?'אירועים':'תצפיות'}`}),el('span',{text:c.osm?'ישויות ממופות · לא ספירת מתחמים':c.map?'תאריכים ב־UTC · לא מפת סיכון':(c.footerNote||c.unit)}));
   output.replaceChildren();
   if(!rows.length)output.append(empty('לא נמצאו תוצאות','בחרו תקופה או מסנן אחרים.'));
   else if(view==='table')output.append(c.osm?table(c.label,['שם במקור','סוג','קו רוחב','קו אורך'],rows.map(r=>[r[0],r[1],r[4],r[5]])):c.map?table(c.label,['תאריך','מקום','מגניטודה','עומק (ק״מ)'],rows.map(r=>r.slice(0,4))):table(c.label,[c.periodLabel,...c.metrics],[...rows].reverse()));
@@ -93,7 +93,7 @@ export function surveyExplorer(id,{initial,initialView,onSave,onRemove,compact=f
    output.append(el('div',{class:'chart'},canvas));
    const full=c.categorical?rows:fillSeries(rows);
    const formatValue=value=>`${new Intl.NumberFormat('he-IL',{maximumFractionDigits:c.digits}).format(value)} ${c.unit}`;
-   import('./chart.js').then(({createSeriesChart})=>{if(!dead&&current===token)presentation=createSeriesChart(canvas,full.map(r=>r[0]),c.metrics.map((label,i)=>({label,data:full.map(r=>r[i+1]??null)})),{pointsForIsolated:true,yLabel:c.unit,formatValue,tickPrecision:c.digits,bars:c.bars});}).catch(()=>failVisual(current));
+   import('./chart.js').then(({createSeriesChart})=>{if(!dead&&current===token)presentation=createSeriesChart(canvas,full.map(r=>r[0]),c.metrics.map((label,i)=>({label,data:full.map(r=>r[i+1]??null)})),{pointsForIsolated:true,yLabel:c.unit,formatValue,tickPrecision:c.digits,bars:c.bars,xTickPadding:c.xTickPadding});}).catch(()=>failVisual(current));
   }
   icons();
  }
