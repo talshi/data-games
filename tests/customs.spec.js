@@ -1,0 +1,25 @@
+import {test,expect} from '@playwright/test';
+const dir=process.env.CUSTOMS_PREVIEW_DIR;
+for(const width of [1280,390]) test(`customs times with matching scope at ${width}px`,async({page})=>{
+ await page.setViewportSize({width,height:900});
+ await page.goto('/#catalog');await page.getByRole('link',{name:'פתיחת זמני שחרור יבוא מסחרי מהמכס'}).click();
+ await expect(page).toHaveURL(/#customs-release-times$/);
+ const chart=page.getByRole('img',{name:/גרף: זמני שחרור/});await expect(chart).toBeVisible();
+ await expect.poll(()=>chart.evaluate(c=>{const data=c.getContext('2d').getImageData(0,0,c.width,c.height).data;for(let i=0;i<data.length;i+=4)if(data[i]<50&&data[i+1]>85&&data[i+1]<160&&data[i+2]>70&&data[i+2]<150&&data[i+3]>240)return true;return false;})).toBe(true);
+ await expect(page.getByText('47 תצפיות')).toBeVisible();await expect(page.getByText(/לא זמן המסירה ללקוח/)).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
+ if(dir&&width===1280)await page.screenshot({path:`${dir}/customs-desktop.png`,fullPage:true});
+ await page.getByRole('button',{name:'פרטי המקור'}).click();
+ await expect(page.getByRole('link',{name:'רשות המסים בישראל'})).toHaveAttribute('href','https://data.gov.il/api/3/action/package_show?id=965b52b6-7267-45d9-bccd-020416fbcfb5');
+ await expect(page.getByRole('link',{name:'תנאי שימוש'})).toHaveAttribute('href','https://www.data.gov.il/he/terms-of-use');
+ await page.getByRole('button',{name:'טבלה',exact:true}).click();
+ const row=page.getByRole('row').nth(1);await expect(row.getByRole('rowheader')).toHaveText('2026-11');
+ await expect(row.getByRole('cell')).toHaveText(['128.7','88.5','38.9']);
+ await expect(page.getByRole('columnheader',{name:'אשדוד (שעות)'})).toBeVisible();
+ await page.getByLabel('טווח תצוגה').selectOption('12');await expect(page.getByRole('row')).toHaveCount(13);
+ if(dir&&width===390)await page.screenshot({path:`${dir}/customs-mobile.png`,fullPage:true});
+ await page.getByRole('button',{name:'שמירת תצוגה בלוח'}).click();
+ if(width<680)await page.getByRole('button',{name:'פתיחת תפריט'}).click();
+ await page.getByRole('navigation').getByRole('link',{name:'הלוח שלי'}).click();await page.reload();
+ await expect(page.getByRole('row')).toHaveCount(13);await expect(page.getByRole('row').nth(1)).toContainText('128.7');
+});
