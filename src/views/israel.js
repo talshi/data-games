@@ -85,7 +85,8 @@ function indicatorDescriptor(config){
   },
   result(snapshot,f){
    const rows=indicatorRows(snapshot,f,config);
-   return {rows,label:metric(f),hasData:rows.length>0,count:`${number(rows.length)} תצפיות`};
+   const count=config.reportCoverage?`${number(rows.filter(row=>row[1]!==null).length)} מתוך ${number(rows.length)} חודשים נמדדו`:`${number(rows.length)} תצפיות`;
+   return {rows,label:metric(f),hasData:rows.length>0,count};
   },
   table({rows,label}){
    const body=el('tbody',{},[...rows].reverse().map(([period,v,days])=>el('tr',{},el('th',{scope:'row'},el('bdi',{text:period})),el('td',{},v===null?'לא נמדד':el('bdi',{text:display(v)})),config.measurementDays?cell(number(days)):null)));
@@ -96,7 +97,7 @@ function indicatorDescriptor(config){
    const canvas=el('canvas',{role:'img','aria-label':`גרף: ${config.label}. הנתונים זמינים גם בטבלה.`});
    node.append(el('div',{class:'chart'},canvas));
    return import('./chart.js').then(({createSeriesChart})=>isActive()&&canvas.isConnected?createSeriesChart(canvas,
-    rows.map(r=>r[0]),[{label,data:rows.map(r=>r[1])}],{yLabel:config.unit,formatValue:display,tickPrecision:config.digits,xTickPadding:config.xTickPadding,beginAtZero:config.beginAtZero,tooltipDetails:config.measurementDays?i=>`ימי מדידה: ${number(rows[i][2])}`:undefined}):null);
+    rows.map(r=>r[0]),[{label,data:rows.map(r=>r[1])}],{yLabel:config.unit,formatValue:display,pointsForIsolated:config.reportCoverage,tickPrecision:config.digits,xTickPadding:config.xTickPadding,beginAtZero:config.beginAtZero,tooltipDetails:config.measurementDays?i=>`ימי מדידה: ${number(rows[i][2])}`:undefined}):null);
   }}
  };
 }

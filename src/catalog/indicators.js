@@ -15,6 +15,9 @@ import {last as plenumLast,retrievedOn as plenumDate,source as plenumSource,tota
 import levelURL from '../../data/indicators/kinneret-level.json?url';
 import {last as levelLast,retrievedOn as levelDate,source as levelSource,lastObserved as levelObserved,lastMonthPartial as levelPartial} from '../../data/indicators/kinneret-level.json';
 
+import deadSeaURL from '../../data/indicators/dead-sea-level.json?url';
+import {last as deadSeaLast,retrievedOn as deadSeaDate,source as deadSeaSource,lastObserved as deadSeaObserved} from '../../data/indicators/dead-sea-level.json';
+
 export const indicatorCatalog={
  'kinneret-level':{label:'מפלס הכנרת',short:'מפלס הכנרת',icon:'chart-no-axes-combined',
   source:'רשות המים',href:levelSource,period:`1966-09 · ${levelLast}`,retrievedOn:levelDate,last:levelLast,
@@ -25,6 +28,15 @@ export const indicatorCatalog={
   footerNote:'ערכים לפי ימי המדידה בלבד · לא הושלמו ימים חסרים',
   firstYear:1966,periodLabel:'חודש',unit:'מ׳',digits:3,defaultRange:'5',xTickPadding:16,beginAtZero:false,
   measurementDays:true,rangeLabels:{'5':'5 שנים','10':'10 שנים'},metrics:[{id:'mean',label:'ממוצע חודשי'},{id:'min',label:'מינימום חודשי'},{id:'max',label:'מקסימום חודשי'}]},
+ 'dead-sea-level':{label:'מפלס ים המלח',short:'מפלס ים המלח',icon:'chart-no-axes-combined',
+  source:'רשות המים',href:deadSeaSource,period:`1976-10 · ${deadSeaLast}`,retrievedOn:deadSeaDate,last:deadSeaLast,
+  summary:'איך השתנה מפלס ים המלח מאז 1976? השוו בין תקופות בגרף ובטבלה.',
+  note:'המפלס מוצג במטרים ביחס לפני הים. הממוצע, המינימום והמקסימום בכל חודש מחושבים מימי המדידה שפורסמו בלבד. בחודש עם מדידה אחת שלושת הערכים זהים. חודש ללא מדידה נשאר חסר, והגרף לא מחבר את הקו דרכו.',
+  license:'https://www.data.gov.il/he/terms-of-use',views:['chart','table'],url:deadSeaURL,
+  visibleNote:`המדידה האחרונה במאגר: ${deadSeaObserved}`,
+  footerNote:'ערכים לפי ימי המדידה בלבד · ללא השלמה של חודשים חסרים',
+  firstYear:1976,periodLabel:'חודש',unit:'מ׳',digits:3,defaultRange:'all',xTickPadding:16,beginAtZero:false,
+  measurementDays:true,reportCoverage:true,rangeLabels:{'5':'5 שנים','10':'10 שנים'},metrics:[{id:'mean',label:'ממוצע חודשי'},{id:'min',label:'מינימום חודשי'},{id:'max',label:'מקסימום חודשי'}]},
  cpi:{label:'מדד המחירים לצרכן בישראל',short:'מדד המחירים',icon:'chart-no-axes-combined',
   source:'הלשכה המרכזית לסטטיסטיקה',href:cpiSource,period:`2010-01 · ${cpiLast}`,retrievedOn:cpiRetrieved,last:cpiLast,
   summary:'בדקו איך מדד המחירים השתנה מחודש לחודש ולעומת אותו חודש בשנה הקודמת.',
