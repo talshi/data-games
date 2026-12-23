@@ -84,7 +84,7 @@ export function surveyExplorer(id,{initial,initialView,onSave,onRemove,compact=f
   status.replaceChildren(el('span',{class:'caption',text:`${number(rows.length)} ${c.osm?'ישויות':c.map?'אירועים':'תצפיות'}`}),el('span',{text:c.osm?'ישויות ממופות · לא ספירת מתחמים':c.map?'תאריכים ב־UTC · לא מפת סיכון':(c.footerNote||c.unit)}));
   output.replaceChildren();
   if(!rows.length)output.append(empty('לא נמצאו תוצאות','בחרו תקופה או מסנן אחרים.'));
-  else if(view==='table')output.append(c.osm?table(c.label,['שם במקור','סוג','קו רוחב','קו אורך'],rows.map(r=>[r[0],r[1],r[4],r[5]])):c.map?table(c.label,['תאריך','מקום','מגניטודה','עומק (ק״מ)'],rows.map(r=>r.slice(0,4))):table(c.label,[c.periodLabel,...c.metrics],[...rows].reverse()));
+  else if(view==='table')output.append(c.osm?table(c.label,['שם במקור','סוג','קו רוחב','קו אורך'],rows.map(r=>[r[0],r[1],r[4],r[5]])):c.map?table(c.label,['תאריך','מקום','מגניטודה','עומק (ק״מ)'],rows.map(r=>r.slice(0,4))):table(c.label,[c.periodLabel,...(c.tableMetrics||c.metrics)],[...rows].reverse()));
   else if(c.map){
    const node=el('div',{class:'map','aria-label':`מפה: ${c.label}. הנתונים זמינים גם בטבלה.`});output.append(node);
    import('./survey-map.js').then(({surveyMap})=>{if(!dead&&current===token)presentation=surveyMap(node,rows,c.osm?raw:null);}).catch(()=>failVisual(current));
@@ -120,7 +120,7 @@ export function surveyExplorer(id,{initial,initialView,onSave,onRemove,compact=f
    controls.append(field('משנה', ['2000','2010','2020'].map(x=>[x,x]),f.from,x=>update({from:x})),field('מגניטודה מזערית',['4','4.5','5','5.5'].map(x=>[x,x]),f.mag,x=>update({mag:x})));
   }else{
    raw.groups.forEach(group=>groupMap.set(group[0],group));
-   const monthly=c.periodLabel==='חודש', spans=c.categorical?[['all','כל התקופה']]:monthly?[['all','כל התקופה'],['120','עד 120 תצפיות אחרונות'],['60','עד 60 תצפיות אחרונות']]:[['all','כל התקופה'],['20','עד 20 תצפיות אחרונות'],['10','עד 10 תצפיות אחרונות']];
+   const monthly=c.periodLabel==='חודש', spans=c.spans||(c.categorical?[['all','כל התקופה']]:monthly?[['all','כל התקופה'],['120','עד 120 תצפיות אחרונות'],['60','עד 60 תצפיות אחרונות']]:[['all','כל התקופה'],['20','עד 20 תצפיות אחרונות'],['10','עד 10 תצפיות אחרונות']]);
    f={group:groupMap.has(initial?.group)?initial.group:c.defaultGroup,span:spans.some(([id])=>id===initial?.span)?initial.span:String(c.defaultSpan||'all')};
    if(c.group){const choices=raw.groups.map(([id,label])=>[id,labelFor(id,label)]).sort((a,b)=>a[1].localeCompare(b[1],'he'));controls.append(field(c.group,choices,f.group,x=>update({group:x})));}
    if(spans.length>1)controls.append(field('טווח תצוגה',spans,f.span,x=>update({span:x})));

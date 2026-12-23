@@ -1,7 +1,16 @@
 import {retrievedOn as museumDate,workbook as museumWorkbook} from '../../data/survey/uk-museum-visits.json';
+import {retrievedOn as customsDate,source as customsSource,license as customsTerms} from '../../data/survey/customs-release-times.json';
 const government='https://data.gov.il/he/terms-of-use';
 const odbl='https://opendatacommons.org/licenses/odbl/1-0/';
 export const extraConfig={
+ 'customs-release-times':{label:'זמני שחרור יבוא מסחרי מהמכס',short:'זמני שחרור מהמכס',source:'רשות המסים בישראל',href:customsSource,
+  license:customsTerms,retrievedOn:customsDate,period:'2023-01 עד 2026-11',defaultGroup:'all',unit:'שעות',digits:1,periodLabel:'חודש',xTickPadding:14,
+  spans:[['all','כל התקופה'],['24','24 חודשים אחרונים'],['12','12 חודשים אחרונים']],metrics:['אשדוד','חיפה','נתב״ג'],
+  tableMetrics:['אשדוד (שעות)','חיפה (שעות)','נתב״ג (שעות)'],
+  summary:'השוו את זמן השחרור הממוצע החודשי באותה קטגוריית יבוא באשדוד, חיפה ונתב״ג.',
+  visibleNote:'ממוצע חודשי בקטגוריה אחת של יבוא מסחרי. זהו זמן שחרור מהמכס, לא זמן המסירה ללקוח.',
+  note:'רשות המסים, דו״ח מהירות השחרור. נבחרו הצהרות המסווגות בדיוק כ״יבוא מסחרי״, בסוג מסחרי וללא אוטונומיה. המדד הוא הממוצע שפרסם המקור, הומר מדקות לשעות ועוגל לעשירית שעה. היקף ההצהרות והרכבן משתנים בין בתי המכס, לכן זו השוואת סדרות ולא דירוג איכות שירות. זו תמונת מצב מקומית, לא נתון בזמן אמת.',
+  footerNote:'ממוצעים שפורסמו, בשעות · תהליך אחד בלבד'},
  'uk-museum-visits':{label:'ביקורים במוזיאונים ובגלריות באנגליה',short:'ביקורים במוזיאונים באנגליה',
   source:'משרד התרבות הבריטי (DCMS)',href:'https://www.gov.uk/government/statistical-data-sets/museums-and-galleries-monthly-visits',
   license:'https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/',licenseLabel:'רישיון ממשלתי פתוח 3.0',about:museumWorkbook,aboutLabel:'טבלאות המקור',retrievedOn:museumDate,
