@@ -1,0 +1,27 @@
+import {test,expect} from '@playwright/test';
+const dir=process.env.LIBRARIES_PREVIEW_DIR;
+for(const width of [1280,390]) test(`historical libraries list at ${width}px`,async({page})=>{
+ await page.setViewportSize({width,height:900});await page.goto('/#catalog');
+ await page.getByRole('link',{name:'פתיחת ספריות ציבוריות: רשימה היסטורית'}).click();
+ await expect(page).toHaveURL(/#historical-public-libraries$/);
+ await expect(page.getByText('222 רשומות')).toBeVisible();
+ await expect(page.getByText(/אינה מדריך לספריות פתוחות כיום/)).toBeVisible();
+ await expect(page.getByRole('columnheader',{name:'כתובת כפי שפורסמה'})).toBeVisible();
+ await page.getByRole('button',{name:'העמוד הבא'}).click();await expect(page.getByText('2 מתוך 13')).toBeVisible();
+ if(dir&&width===1280)await page.screenshot({path:`${dir}/libraries-desktop.png`,fullPage:true});
+ await page.getByRole('searchbox').fill('אבו סנאן');
+ await expect(page.getByRole('row',{name:/אבו סנאן/})).toContainText('24905');
+ await expect(page.getByText('1 רשומה')).toBeVisible();
+ await page.getByRole('searchbox').fill('24905');
+ await expect(page.getByText('1 רשומה')).toBeVisible();
+ await expect(page.getByRole('row',{name:/אבו סנאן/})).toContainText('24905');
+ await page.getByRole('button',{name:'פרטי המקור'}).click();
+ await expect(page.getByRole('link',{name:'רישיון Creative Commons Attribution'})).toHaveAttribute('href','http://www.opendefinition.org/licenses/cc-by');
+ await expect(page.getByRole('link',{name:'משרד התרבות והספורט'})).toHaveAttribute('href','https://data.gov.il/api/3/action/package_show?id=42b3cbb4-df7d-4de8-854d-0ee74a320809');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
+ if(dir&&width===390)await page.screenshot({path:`${dir}/libraries-mobile.png`,fullPage:true});
+ await page.getByRole('button',{name:'שמירת תצוגה בלוח'}).click();
+ if(width<680)await page.getByRole('button',{name:'פתיחת תפריט'}).click();
+ await page.getByRole('navigation').getByRole('link',{name:'הלוח שלי'}).click();await page.reload();
+ await expect(page.getByRole('row',{name:/אבו סנאן/})).toBeVisible();await expect(page.getByText('1 רשומה')).toBeVisible();
+});

@@ -65,10 +65,10 @@ export function surveyExplorer(id,{initial,initialView,onSave,onRemove,compact=f
    if(c.gallery){
     rows=rows.filter(item=>(!f.kind||item.type===f.kind)&&(!term||[item.title,item.date,item.material].some(v=>v?.normalize('NFKC').toLocaleLowerCase('he').includes(term))));
    }else{
-    rows=rows.filter(row=>(!f.kind||row[c.datasetGroup]===f.kind)&&(!term||row[0].normalize('NFKC').toLocaleLowerCase('he').includes(term)));
+    rows=rows.filter(row=>(!f.kind||row[c.datasetGroup]===f.kind)&&(!term||(c.searchColumns||[0]).some(i=>row[i]?.normalize('NFKC').toLocaleLowerCase('he').includes(term))));
     if(f.sort)rows.sort((a,b)=>b[Number(f.sort)]-a[Number(f.sort)]||a[0].localeCompare(b[0],'he'));
    }
-   status.replaceChildren(el('span',{class:'caption',text:`${number(rows.length)} ${c.gallery?'פריטים':'רשומות'}`}),el('span',{text:c.period}));
+   status.replaceChildren(el('span',{class:'caption',text:`${number(rows.length)} ${c.gallery?'פריטים':rows.length===1&&c.recordSingular?c.recordSingular:'רשומות'}`}),el('span',{text:c.period}));
    output.replaceChildren(rows.length?(c.gallery?collection(rows):table(c.label,c.columns,rows)):empty('לא נמצאו תוצאות','שנו את החיפוש או את הסינון.'));
    icons();return;
   }
@@ -106,7 +106,7 @@ export function surveyExplorer(id,{initial,initialView,onSave,onRemove,compact=f
    const kinds=[...new Set((c.gallery?raw.items.map(x=>x.type):raw.rows.map(x=>x[c.datasetGroup])).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
    f={q:typeof initial?.q==='string'?initial.q.slice(0,100):'',kind:kinds.includes(initial?.kind)?initial.kind:'',sort:c.sorts?.some(([id])=>String(id)===initial?.sort)?initial.sort:''};
    if(!compact){
-    const search=el('input',{type:'search',maxlength:'100',value:f.q,onInput:e=>update({q:e.target.value})});
+    const search=el('input',{type:'search',maxlength:'100',value:f.q,placeholder:c.searchPlaceholder||'',onInput:e=>update({q:e.target.value})});
     controls.append(el('label',{class:'israel-field'},el('span',{class:'field-label',text:'חיפוש'}),el('span',{class:'field'},search)));
     if(kinds.length>1)controls.append(field(c.groupTitle||'סוג פריט',[['','הכול'],...kinds.map(v=>[v,v])],f.kind,x=>update({kind:x})));
     if(c.sorts)controls.append(field('מיון',[['','לפי שם'],...c.sorts.map(([id,label])=>[String(id),label])],f.sort,x=>update({sort:x})));
