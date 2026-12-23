@@ -6,7 +6,7 @@ const f=new Intl.NumberFormat('he-IL');
 test('comparison is in the catalog and shares its index and selected month across both series',async({page})=>{
  await page.setViewportSize({width:1280,height:900});
  await page.goto('./#catalog');
- await expect(page.locator('.catalog-card')).toHaveCount(27);
+ await expect(page.locator('.catalog-card')).toHaveCount(28);
  await page.locator('.catalog-card a[href="#bus-comparison"]').click();
  await expect(page.locator('h1')).toHaveText('נסיעות אוטובוס שאושרו מול תיקופים');
  await expect(page.locator('.bus-comparison svg[role="img"]')).toHaveCount(1);

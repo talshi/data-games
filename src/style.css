@@ -49,3 +49,5 @@
 @media(max-width:680px){.nav-topic-items{max-block-size:min(24dvh,160px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#71978b #1e4b41}.nav-topic-items .nav-item{min-height:38px}}
 
 .indicator-date{display:inline-block;white-space:nowrap}
+
+@media(max-width:600px){.israel-filters.survey-stack-filters{grid-template-columns:minmax(0,1fr)}}
