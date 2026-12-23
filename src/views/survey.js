@@ -1,5 +1,6 @@
 import {collection} from './survey-collection.js';
 import {surveyCatalog} from '../catalog/survey.js';
+import {roadZoneConfig} from '../catalog/survey-extra.js';
 import {el,empty,icoButton,icons,number,pending} from './dom.js';
 const cache=new Map();
 const countryNames=new Intl.DisplayNames(['he'],{type:'region',fallback:'none'});
@@ -10,8 +11,7 @@ function load(url){
  if(!cache.has(url))cache.set(url,fetch(url,{credentials:'same-origin'}).then(r=>{if(!r.ok)throw Error('Data unavailable');return r.json();}).catch(err=>{cache.delete(url);throw err;}));
  return cache.get(url);
 }
-export function surveySource(id){
- const c=surveyCatalog[id];
+export function surveySource(id,c=surveyCatalog[id]){
  const note=el('div',{class:'source-note israel-source-note',hidden:''},el('p',{text:c.note}),el('p',{},'הורדת תמונת המצב: ',el('bdi',{text:c.retrievedOn})),el('p',{},link(c.license,c.licenseLabel||'תנאי שימוש'),c.about?' · ':null,c.about?link(c.about,c.aboutLabel||'קישור לפרסום או לקובץ'):null,c.download?' · ':null,c.download?el('a',{href:c.url,download:`${id}.json`,text:'הורדת תצוגת הנתונים (JSON)'}):null));
  const button=icoButton('info','פרטי המקור',()=>{note.hidden=!note.hidden;button.setAttribute('aria-expanded',String(!note.hidden));},{class:'source-help',attrs:{'aria-expanded':'false'}});
  return el('div',{},el('div',{class:'source-meta'},link(c.href,c.source),' · ',el('bdi',{text:c.period}),button),note);
@@ -41,13 +41,30 @@ function fillSeries(rows){
  const actual=i=>monthly?`${Math.floor(i/12)}-${String(i%12+1).padStart(2,'0')}`:String(i);
  return Array.from({length:index(end)-index(start)+1},(_,i)=>{const key=actual(index(start)+i);return byKey.get(key)||[key];});
 }
-export function surveyExplorer(id,{initial,initialView,onSave,onRemove,compact=false}={}){
- const c=surveyCatalog[id],visual=c.matrix||c.records||c.gallery?'table':c.map?'map':'chart';
+export function surveyExplorer(id,options={}){
+ if(id!=='road-accidents')return surveyView(id,options);
+ const wrapper=el('div'),compact=options.compact===true;
+ let mode=options.initial?.sourceMode==='zones'?'zones':'municipal',active;
+ const selector=compact?null:field('מקור הנתונים',[
+  ['municipal','לפי רשות מקומית'],['zones','לפי אזור תנועה']
+ ],mode,next=>{mode=next;open();selector.querySelector('select').focus({preventScroll:true});});
+ const selectorBox=selector?el('div',{class:'israel-filters locality-filters'},selector):null;
+ function open(initial){
+  active?.destroy();
+  active=surveyView(id,{...options,initial,sourceSelector:selectorBox,config:mode==='zones'?roadZoneConfig:undefined,
+   onSave:(id,filters,view)=>options.onSave?.(id,mode==='zones'?{...filters,sourceMode:mode}:filters,view)});
+  wrapper.replaceChildren(active.element);
+ }
+ open(options.initial);
+ return {element:wrapper,destroy(){active.destroy();}};
+}
+function surveyView(id,{initial,initialView,onSave,onRemove,compact=false,sourceSelector=null,config}={}){
+ const c=config||surveyCatalog[id],visual=c.matrix||c.records||c.gallery?'table':c.map?'map':'chart';
  const output=el('div',{class:'output'},pending()),controls=el('div',{class:`israel-filters locality-filters${c.stackFilters?' survey-stack-filters':''}`}),status=el('div',{class:'view-foot','aria-live':'polite'}),bar=el('div',{class:'israel-view-bar'});
  let dead=false,token=0,presentation,raw,f,view=initialView==='table'?'table':visual;
  const groupMap=new Map();
  const action=compact?icoButton('trash-2','הסרה מהלוח',()=>onRemove?.()):icoButton('bookmark','שמירת תצוגה בלוח',()=>{if(f)onSave?.(id,{...f},view);},{class:'save-view',attrs:{disabled:''}});
- const article=el('article',{class:`surface israel-surface${compact?' compact':''}`},el('div',{class:'card-head'},el('div',{},el('h2',{text:c.label}),surveySource(id)),action),controls,c.visibleNote?el('p',{class:'israel-message',text:c.visibleNote}):null,bar,output,status);
+ const article=el('article',{class:`surface israel-surface${compact?' compact':''}${c===roadZoneConfig?' road-zone-surface':''}`},el('div',{class:'card-head'},el('div',{},el('h2',{text:c.label}),surveySource(id,c)),action),sourceSelector,controls,c.visibleNote?el('p',{class:'israel-message',text:c.visibleNote}):null,bar,output,status);
  function update(patch){Object.assign(f,patch);render();}
  const labelFor=(group,label)=>c.groupNames?.[group]||groupLabel(group,label);
  function render(){
@@ -69,7 +86,8 @@ export function surveyExplorer(id,{initial,initialView,onSave,onRemove,compact=f
     if(f.sort)rows.sort((a,b)=>b[Number(f.sort)]-a[Number(f.sort)]||a[0].localeCompare(b[0],'he'));
    }
    status.replaceChildren(el('span',{class:'caption',text:`${number(rows.length)} ${c.gallery?'פריטים':rows.length===1&&c.recordSingular?c.recordSingular:'רשומות'}`}),el('span',{text:c.period}));
-   output.replaceChildren(rows.length?(c.gallery?collection(rows):table(c.label,c.columns,rows)):empty('לא נמצאו תוצאות','שנו את החיפוש או את הסינון.'));
+   output.replaceChildren(rows.length?(c.gallery?collection(rows):table(c.label,c.columns,rows)):empty('לא נמצאו תוצאות',c.emptyNote||'שנו את החיפוש או את הסינון.'));
+   if(c.tableTip&&rows.length)output.prepend(el('p',{class:'survey-scroll-tip',text:c.tableTip}));
    icons();return;
   }
   const modes=el('div',{class:'view-modes'},[[visual,c.map?'מפה':'גרף'],['table','טבלה']].map(([key,text])=>el('button',{type:'button',text,'aria-pressed':String(view===key),onClick:()=>{view=key;render();bar.querySelector(`[aria-pressed=true]`)?.focus();}})));

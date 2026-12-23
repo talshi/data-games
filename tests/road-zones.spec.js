@@ -1,0 +1,32 @@
+import {test,expect} from '@playwright/test';
+const out=process.env.ZONE_PREVIEW_DIR;
+for(const width of [1280,390])test(`road accident sources stay separate at ${width}px`,async({page})=>{
+ await page.setViewportSize({width,height:900});await page.goto('/#road-accidents');
+ const choose=page.getByLabel('מקור הנתונים'),search=page.getByRole('searchbox');
+ await expect(choose).toHaveValue('municipal');await expect(page.getByText('186 רשומות')).toBeVisible();
+ await expect(page.getByLabel('מחוז')).toBeVisible();await search.fill('גבעת זאב');
+ await expect(page.getByText('לא נמצאו תוצאות')).toBeVisible();
+ await choose.selectOption('zones');
+ await expect(choose).toHaveValue('zones');await expect(search).toHaveValue('');
+ await expect(page.getByText('2,637 רשומות')).toBeVisible();await expect(page.getByLabel('מחוז')).toHaveCount(0);
+ await expect(page.getByText(/לא סיכומים לפי יישוב או רשות/)).toBeVisible();
+ await search.fill('גבעת זאב');
+ await expect(page.getByText('8 רשומות')).toBeVisible();
+ const rows=page.locator('tbody tr');await expect(rows).toHaveCount(8);
+ const exact=await rows.evaluateAll(rs=>rs.map(r=>[...r.cells].map(c=>c.textContent)).filter(r=>r[0]==='גבעת זאב'));
+ expect(exact).toEqual([[725,15,0,7],[881,22,0,7],[1064,28,3,10],[1245,6,0,0],[1795,1,0,0],[1981,5,0,4]].map(values=>['גבעת זאב',...values.map(v=>v.toLocaleString('he-IL'))]));
+ await expect(page.getByRole('row',{name:/גבעון החדשה גבעת זאב/})).toBeVisible();
+ await expect(page.getByRole('row',{name:/גבעת זאב גולדשטיין/})).toBeVisible();
+ await expect(page.getByRole('link',{name:/משרד התחבורה/})).toHaveAttribute('href','https://data.gov.il/api/3/action/package_show?id=09cbcff5-64fc-429b-96e5-881cbcab96af');
+ await page.getByRole('button',{name:'פרטי המקור'}).click();
+ await expect(page.getByText(/לא חודש של התאונות/)).toBeVisible();
+ if(out){await page.evaluate(()=>window.scrollTo(0,0));await page.screenshot({path:`${out}/road-zones-${width}.png`,fullPage:true});}
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
+ expect(await page.getByRole('region',{name:'תאונות דרכים לפי אזור תנועה'}).evaluate(node=>node.scrollWidth<=node.clientWidth+1)).toBe(true);
+ await page.getByRole('button',{name:'שמירת תצוגה בלוח'}).click();
+ await choose.selectOption('municipal');await expect(search).toHaveValue('');await expect(page.getByText('186 רשומות')).toBeVisible();
+ if(width<680)await page.getByRole('button',{name:'פתיחת תפריט'}).click();
+ await page.getByRole('navigation').getByRole('link',{name:'הלוח שלי'}).click();await page.reload();
+ await expect(page.getByRole('heading',{name:'תאונות דרכים לפי אזור תנועה'})).toBeVisible();
+ await expect(page.getByText('8 רשומות')).toBeVisible();await expect(page.locator('tbody tr')).toHaveCount(8);
+});
