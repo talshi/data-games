@@ -1,0 +1,24 @@
+import {test,expect} from '@playwright/test';
+const dir=process.env.EMISSIONS_PREVIEW_DIR;
+for(const width of [1280,390]) test(`routine reported SOx at ${width}px`,async({page})=>{
+ await page.setViewportSize({width,height:900});await page.goto('/#catalog');
+ await page.getByRole('link',{name:'פתיחת פליטות תחמוצות גופרית שדווחו למפל״ס'}).click();
+ await expect(page).toHaveURL(/#reported-sulfur-oxides$/);
+ const chart=page.getByRole('img',{name:/גרף: פליטות תחמוצות/});await expect(chart).toBeVisible();
+ await expect.poll(()=>chart.evaluate(c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;for(let i=0;i<d.length;i+=4)if(d[i]<50&&d[i+1]>85&&d[i+1]<160&&d[i+2]>70&&d[i+2]<150&&d[i+3]>240)return true;return false;})).toBe(true);
+ await expect(page.getByText(/זה לא מדד לאיכות האוויר/)).toBeVisible(); await expect(page.getByText('14 תצפיות')).toBeVisible();
+ if(dir&&width===1280)await page.screenshot({path:`${dir}/emissions-desktop.png`,fullPage:true});
+ await page.getByRole('button',{name:'פרטי המקור'}).click();
+ await expect(page.getByText(/פליטה נמוכה מכמות הסף/)).toBeVisible();
+ await expect(page.getByRole('link',{name:'דוח מפל״ס 2025'})).toHaveAttribute('href','https://www.gov.il/BlobFolder/reports/prtr_report/he/prtr_prtr-2025.pdf');
+ await page.getByRole('button',{name:'טבלה',exact:true}).click();
+ const rows=page.getByRole('row');await expect(rows).toHaveCount(15);
+ await expect(rows.nth(1)).toContainText('6.57 אלפי טונות');await expect(rows.last()).toContainText('117.72 אלפי טונות');
+ if(dir&&width===390)await page.screenshot({path:`${dir}/emissions-mobile.png`,fullPage:true});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
+ await page.getByLabel('תקופה',{exact:true}).selectOption('5');await expect(rows).toHaveCount(6);
+ await page.getByRole('button',{name:'שמירת תצוגה בלוח'}).click();
+ if(width<680)await page.getByRole('button',{name:'פתיחת תפריט'}).click();
+ await page.getByRole('navigation').getByRole('link',{name:'הלוח שלי'}).click();await page.reload();
+ await expect(page.getByRole('row').nth(1)).toContainText('6.57 אלפי טונות');
+});
