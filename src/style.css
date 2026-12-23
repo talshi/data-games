@@ -51,3 +51,4 @@
 .indicator-date{display:inline-block;white-space:nowrap}
 
 @media(max-width:600px){.israel-filters.survey-stack-filters{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:680px){.road-zone-surface .table-wrap:has(td:nth-child(5)) table{min-width:0;font-size:.75rem}.road-zone-surface .table-wrap :is(td,th){padding-inline:4px}.road-zone-surface .table-wrap th:first-child{width:34%}}
