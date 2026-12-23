@@ -18,7 +18,18 @@ import {last as levelLast,retrievedOn as levelDate,source as levelSource,lastObs
 import deadSeaURL from '../../data/indicators/dead-sea-level.json?url';
 import {last as deadSeaLast,retrievedOn as deadSeaDate,source as deadSeaSource,lastObserved as deadSeaObserved} from '../../data/indicators/dead-sea-level.json';
 
+import aliyahURL from '../../data/indicators/aliyah-monthly.json?url';
+import {last as aliyahLast,retrievedOn as aliyahDate,source as aliyahSource,license as aliyahLicense,annualReport as aliyahReport} from '../../data/indicators/aliyah-monthly.json';
+
 export const indicatorCatalog={
+ 'aliyah-monthly':{label:'עלייה לישראל לפי חודש',short:'עלייה לישראל',icon:'chart-no-axes-combined',
+  source:'משרד העלייה והקליטה',href:aliyahSource,period:`2015-01 · ${aliyahLast}`,retrievedOn:aliyahDate,last:aliyahLast,
+  summary:'איך השתנה מספר רשומות העלייה שפורסמו בכל חודש, מינואר 2015 עד דצמבר 2025?',
+  note:'ספרנו את הרשומות בקובצי המאגר לפי חודש העלייה, ללא פילוחים, הצלבות או פרסום של רשומות אישיות. לדוגמה, ב־2025 נספרו 22,423 רשומות בקבצים, לעומת 22,522 עולים בדוח השנתי של המשרד. הסיבה לפער לא ידועה לנו. האתר אינו פרסום רשמי של המשרד.',
+  license:aliyahLicense,about:aliyahReport,aboutLabel:'הדוח השנתי של המשרד',views:['chart','table'],url:aliyahURL,
+  visibleNote:'ספירה ארצית של רשומות העלייה בקבצים שפורסמו. היא אינה כוללת את כלל ההגירה לישראל, והסכומים השנתיים עשויים להיות שונים מאלה שבדוח השנתי של המשרד.',
+  footerNote:'ספירת רשומות לפי חודש העלייה',firstYear:2015,periodLabel:'חודש',unit:'רשומות',digits:0,defaultRange:'all',xTickPadding:12,beginAtZero:true,
+  rangeLabels:{'5':'5 שנים','10':'10 שנים'},metrics:[{id:'records',label:'רשומות עלייה בקבצים'}]},
  'kinneret-level':{label:'מפלס הכנרת',short:'מפלס הכנרת',icon:'chart-no-axes-combined',
   source:'רשות המים',href:levelSource,period:`1966-09 · ${levelLast}`,retrievedOn:levelDate,last:levelLast,
   summary:'איך השתנה מפלס הכנרת לאורך השנים? אפשר להשוות בין הממוצע, המינימום והמקסימום בכל חודש.',
