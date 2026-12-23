@@ -1,8 +1,14 @@
 import {retrievedOn as museumDate,workbook as museumWorkbook} from '../../data/survey/uk-museum-visits.json';
 import {retrievedOn as customsDate,source as customsSource,license as customsTerms} from '../../data/survey/customs-release-times.json';
+import {retrievedOn as libraryDate,source as librarySource,license as libraryLicense,edition as libraryEdition} from '../../data/survey/historical-public-libraries.json';
 const government='https://data.gov.il/he/terms-of-use';
 const odbl='https://opendatacommons.org/licenses/odbl/1-0/';
 export const extraConfig={
+ 'historical-public-libraries':{label:'ספריות ציבוריות: רשימה היסטורית',short:'ספריות ציבוריות (2019)',source:'משרד התרבות והספורט',href:librarySource,
+  license:libraryLicense,licenseLabel:'רישיון Creative Commons Attribution',retrievedOn:libraryDate,period:`מהדורה היסטורית · ${libraryEdition.slice(0,7)}`,
+  records:true,recordSingular:'רשומה',columns:['יישוב','כתובת כפי שפורסמה'],summary:'חפשו יישוב ברשימת הספריות שפורסמה ב־2019.',
+  visibleNote:'רשימה היסטורית מנובמבר 2019. היא אינה מדריך לספריות פתוחות כיום או לשעות פעילות.',
+  note:'משרד התרבות והספורט, רשימת הספריות הציבוריות, משאב שעודכן לאחרונה בנובמבר 2019. מוצגים שם היישוב והכתובת כפי שפורסמו, לאחר ניקוי רווחים ומיון לפי שם. לא נשמרו טלפונים או אתרי אינטרנט ישנים. ייתכן שחלק מהכתובות הן כתובות דואר. יישוב ללא רשומה לא בהכרח היה ללא ספרייה, אז או היום.'},
  'customs-release-times':{label:'זמני שחרור יבוא מסחרי מהמכס',short:'זמני שחרור מהמכס',source:'רשות המסים בישראל',href:customsSource,
   license:customsTerms,retrievedOn:customsDate,period:'2023-01 עד 2026-11',defaultGroup:'all',unit:'שעות',digits:1,periodLabel:'חודש',xTickPadding:14,
   spans:[['all','כל התקופה'],['24','24 חודשים אחרונים'],['12','12 חודשים אחרונים']],metrics:['אשדוד','חיפה','נתב״ג'],

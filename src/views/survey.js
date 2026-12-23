@@ -68,7 +68,7 @@ export function surveyExplorer(id,{initial,initialView,onSave,onRemove,compact=f
     rows=rows.filter(row=>(!f.kind||row[c.datasetGroup]===f.kind)&&(!term||row[0].normalize('NFKC').toLocaleLowerCase('he').includes(term)));
     if(f.sort)rows.sort((a,b)=>b[Number(f.sort)]-a[Number(f.sort)]||a[0].localeCompare(b[0],'he'));
    }
-   status.replaceChildren(el('span',{class:'caption',text:`${number(rows.length)} ${c.gallery?'פריטים':'רשומות'}`}),el('span',{text:c.period}));
+   status.replaceChildren(el('span',{class:'caption',text:`${number(rows.length)} ${c.gallery?'פריטים':rows.length===1&&c.recordSingular?c.recordSingular:'רשומות'}`}),el('span',{text:c.period}));
    output.replaceChildren(rows.length?(c.gallery?collection(rows):table(c.label,c.columns,rows)):empty('לא נמצאו תוצאות','שנו את החיפוש או את הסינון.'));
    icons();return;
   }
