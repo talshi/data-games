@@ -21,7 +21,18 @@ import {last as deadSeaLast,retrievedOn as deadSeaDate,source as deadSeaSource,l
 import aliyahURL from '../../data/indicators/aliyah-monthly.json?url';
 import {last as aliyahLast,retrievedOn as aliyahDate,source as aliyahSource,license as aliyahLicense,annualReport as aliyahReport} from '../../data/indicators/aliyah-monthly.json';
 
+import sulfurURL from '../../data/indicators/reported-sulfur-oxides.json?url';
+import {last as sulfurLast,retrievedOn as sulfurDate,source as sulfurSource,license as sulfurLicense,report as sulfurReport} from '../../data/indicators/reported-sulfur-oxides.json';
+
 export const indicatorCatalog={
+ 'reported-sulfur-oxides':{label:'פליטות תחמוצות גופרית שדווחו למפל״ס',short:'פליטות תחמוצות גופרית',icon:'chart-no-axes-combined',
+  source:'המשרד להגנת הסביבה',href:sulfurSource,period:`2012 · ${sulfurLast}`,retrievedOn:sulfurDate,last:sulfurLast,
+  summary:'עקבו אחר הכמות השנתית של תחמוצות גופרית באוויר, לפי דיווחי האתרים שנכללו במרשם הפליטות.',
+  visibleNote:'כמויות פליטה שדווחו למרשם בלבד. זה לא מדד לאיכות האוויר ולא סך הפליטות מכל המקורות בישראל.',
+  note:'המשרד להגנת הסביבה, מרשם הפליטות לסביבה (מפל״ס). סיכמנו את הכמויות המספריות שדווחו לפליטה לאוויר של תחמוצות גופרית (קוד 095, מחושב כגופרית דו־חמצנית). דיווחי ״פליטה נמוכה מכמות הסף״ אינם חלק מהסכום. עמודת הכמות בעת תקלה לא נוספה לסכום. התוצאה הומרה לאלפי טונות. שיטות הדיווח והאתרים המדווחים עשויים להשתנות; האתר אינו פרסום רשמי של המשרד.',
+  license:sulfurLicense,about:sulfurReport,aboutLabel:'דוח מפל״ס 2025',views:['chart','table'],url:sulfurURL,
+  footerNote:'כמויות מספריות שדווחו למפל״ס',firstYear:2012,periodLabel:'שנה',unit:'אלפי טונות',digits:2,defaultRange:'all',
+  rangeLabels:{'5':'5 שנים','10':'10 שנים'},metrics:[{id:'routine',label:'פליטות שנתיות שדווחו'}]},
  'aliyah-monthly':{label:'עלייה לישראל לפי חודש',short:'עלייה לישראל',icon:'chart-no-axes-combined',
   source:'משרד העלייה והקליטה',href:aliyahSource,period:`2015-01 · ${aliyahLast}`,retrievedOn:aliyahDate,last:aliyahLast,
   summary:'איך השתנה מספר רשומות העלייה שפורסמו בכל חודש, מינואר 2015 עד דצמבר 2025?',
