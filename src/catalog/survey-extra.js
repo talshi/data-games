@@ -1,3 +1,15 @@
+import annualRoadURL from '../../data/survey/road-accident-locality-years.json?url';
+import {retrievedOn as annualRoadDate} from '../../data/survey/road-accident-locality-years.json';
+
+export const roadAnnualConfig={label:'תאונות דרכים לפי יישוב ושנה',source:'נתונים ממשלתיים פתוחים',
+ period:'2020–2024',retrievedOn:annualRoadDate,url:annualRoadURL,records:true,download:true,
+ datasetGroup:1,newestFirst:true,groupTitle:'שנה',searchColumns:[0,9],searchPlaceholder:'שם או סמל יישוב',
+ columns:['יישוב','שנה','תאונות עם נפגעים','קטלניות','קשות','קלות','הרוגים','תאונות ל־1,000 תושבים','תאונות ל־1,000 כלי רכב','סמל יישוב'],
+ tableTip:'אפשר לגלול את הטבלה לרוחב כדי לראות את כל המדדים.',
+ visibleNote:'ספירות לפי מקום התאונה והשנה, עבור היישובים המופיעים בטבלה. הנתונים נפרדים מהסכומים לפי רשות מקומית ומאזורי התנועה. כיסוי היישובים משתנה משנה לשנה.',
+ emptyNote:'לא נמצאה רשומה לחיפוש ולשנה שנבחרו. רשומה חסרה אינה מעידה על אפס תאונות.',
+ note:'נבחרו מדדי התאונות מתוך נתוני תחבורה שנתיים שפורסמו לציבור. קטלניות, קשות וקלות הן ספירות תאונות, לא מספרי נפגעים; עמודת הרוגים סופרת אנשים. הסכומים והפילוח מוצגים כפי שדווחו, גם אם אינם מסתכמים לאותו מספר. מקף שהופיע בטבלה נשמר, ותא ריק מסומן ״לא פורסם״. אף אחד מהם אינו מומר לאפס.'};
+
 import zonesURL from '../../data/survey/road-accident-traffic-zones.json?url';
 import {source as zonesSource, terms as zonesTerms, edition as zonesEdition, retrievedOn as zonesDate} from '../../data/survey/road-accident-traffic-zones.json';
 

@@ -1,0 +1,50 @@
+import {test,expect} from '@playwright/test';
+const out=process.env.ANNUAL_ROAD_PREVIEW_DIR;
+for(const width of [1280,390])test(`annual locality counts stay separate at ${width}px`,async({page})=>{
+ await page.setViewportSize({width,height:900});
+ const errors=[];page.on('pageerror',err=>errors.push(err.message));
+ const requests=[];page.on('request',r=>requests.push(r.url()));
+ await page.goto('/#road-accidents');
+ const choose=page.getByLabel('מקור הנתונים'),search=page.getByRole('searchbox');
+ await expect(choose).toHaveValue('municipal');await expect(page.getByText('186 רשומות')).toBeVisible();
+ expect(requests.some(url=>url.includes('road-accident-locality-years'))).toBe(false);
+ await choose.selectOption('annual');
+ await expect(page.getByText('989 רשומות')).toBeVisible();
+ expect(requests.some(url=>url.includes('road-accident-locality-years'))).toBe(true);
+ await expect(page.getByText('נתונים ממשלתיים פתוחים')).toBeVisible();
+ const year=page.getByRole('combobox',{name:/^שנה/});
+ await expect(year.locator('option')).toHaveText(['הכול','2024','2023','2022','2021','2020']);
+ await search.fill('3730');await expect(page.getByText('5 רשומות')).toBeVisible();
+ const rows=page.locator('tbody tr');
+ expect(await rows.evaluateAll(rs=>rs.map(r=>[...r.cells].slice(0,3).map(c=>c.textContent)))).toEqual(
+  [['2024','3'],['2023','9'],['2022','4'],['2021','6'],['2020','8']].map(x=>['גבעת זאב',...x]));
+ await search.fill('גבעת זאב');await expect(rows).toHaveCount(5);
+ await year.selectOption('2021');await expect(rows).toHaveCount(1);
+ await expect(rows.first().locator('td').nth(2)).toHaveText('—');
+ const source=page.getByRole('button',{name:'פרטי המקור'});
+ await source.click();
+ await expect(page.getByText(/מקף שהופיע בטבלה נשמר/)).toBeVisible();
+ await expect(page.getByRole('link',{name:'הורדת תצוגת הנתונים (JSON)'})).toHaveAttribute('download','road-accident-locality-years.json');
+ const annual=page.getByRole('heading',{name:'תאונות דרכים לפי יישוב ושנה'}).locator('xpath=ancestor::article');
+ await expect(annual.locator('a[href*="cbs.gov.il"]')).toHaveCount(0);
+ await source.click();
+ await year.selectOption('');await expect(rows).toHaveCount(5);
+ await page.mouse.move(2,98);
+ if(out)await page.screenshot({path:`${out}/road-annual-${width}.png`,fullPage:true});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
+ if(width===390){
+  const table=page.getByRole('region',{name:'תאונות דרכים לפי יישוב ושנה'});
+  expect(await table.evaluate(node=>{node.scrollLeft=-node.scrollWidth;return node.scrollLeft<0;})).toBe(true);
+ }
+ await year.selectOption('2021');
+ await page.getByRole('button',{name:'שמירת תצוגה בלוח'}).click();
+ await choose.selectOption('zones');await expect(page.getByText('2,637 רשומות')).toBeVisible();
+ await choose.selectOption('municipal');await expect(page.getByText('186 רשומות')).toBeVisible();
+ if(width<680)await page.getByRole('button',{name:'פתיחת תפריט'}).click();
+ await page.getByRole('navigation').getByRole('link',{name:'הלוח שלי'}).click();await page.reload();
+ await expect(page.getByRole('heading',{name:'תאונות דרכים לפי יישוב ושנה'})).toBeVisible();
+ await expect(rows).toHaveCount(1);
+ await expect(rows.first()).toContainText('גבעת זאב');
+ await expect(rows.first()).toContainText('2021');
+ expect(errors).toEqual([]);
+});
