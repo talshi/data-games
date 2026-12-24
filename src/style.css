@@ -52,3 +52,5 @@
 
 @media(max-width:600px){.israel-filters.survey-stack-filters{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:680px){.road-zone-surface .table-wrap:has(td:nth-child(5)) table{min-width:0;font-size:.75rem}.road-zone-surface .table-wrap :is(td,th){padding-inline:4px}.road-zone-surface .table-wrap th:first-child{width:34%}}
+
+@media(max-width:680px){.israel-surface.road-annual-surface .table-wrap table{min-width:760px}.road-annual-surface .table-wrap thead th{overflow-wrap:normal}.road-annual-surface .table-wrap :is(th,td):nth-child(2){white-space:nowrap}.road-annual-surface .table-wrap th:first-child{width:17%}.road-annual-surface .table-wrap th:nth-child(3){width:12%}}
