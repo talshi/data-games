@@ -1,4 +1,6 @@
 import {coastCatalog} from '../catalog/coast.js';
+import {railPunctualityCatalog} from '../catalog/rail-punctuality.js';
+import {railPunctualityDescriptor} from './rail-punctuality.js';
 import {imsTemperatureCatalog} from '../catalog/ims-temperature.js';
 import {imsTemperatureDescriptor} from './ims-temperature.js';
 import {coastDescriptor} from './coast.js';
@@ -8,7 +10,7 @@ import {israelCatalog,groups,firstYear,lastYear,namesAsset,localitiesURL} from '
 import {normalizeNames,nameId,nameMatches,searchKey,namesSeries,rankNames,selectedNameRanks,MAX_NAMES,normalizeLocalities,filterLocalities,NO_DISTRICT} from '../query/israel.js';
 import {el,icon,icoButton,icons,number,empty,pending} from './dom.js';
 
-const sourceCatalog={...israelCatalog,...indicatorCatalog,'ims-station-temperature':imsTemperatureCatalog,'coastal-lines':coastCatalog};
+const sourceCatalog={...israelCatalog,...indicatorCatalog,'rail-station-punctuality':railPunctualityCatalog,'ims-station-temperature':imsTemperatureCatalog,'coastal-lines':coastCatalog};
 const compare=new Intl.Collator('he');
 const cache=new Map();
 const groupById=id=>groups.find(g=>g.id===id);
@@ -104,6 +106,7 @@ function indicatorDescriptor(config){
  };
 }
 const descriptors={
+ 'rail-station-punctuality':railPunctualityDescriptor({load,table,filterField}),
  'ims-station-temperature':imsTemperatureDescriptor({load,table,filterField}),
  'coastal-lines':coastDescriptor({load,table,filterField}),
  ...Object.fromEntries(Object.entries(indicatorCatalog).map(([id,config])=>[id,indicatorDescriptor(config)])),
