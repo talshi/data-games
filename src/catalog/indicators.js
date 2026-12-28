@@ -10,6 +10,8 @@ import busURL from '../../data/indicators/planned-bus-trips.json?url';
 import {last as busLast,retrievedOn as busDate,source as busSource} from '../../data/indicators/planned-bus-trips.json';
 
 import plenumURL from '../../data/indicators/knesset-plenum.json?url';
+import lawsURL from '../../data/indicators/knesset-laws.json?url';
+import {first as lawsFirst,last as lawsLast,retrievedOn as lawsDate,source as lawsSource,totalSource as lawsTotalSource} from '../../data/indicators/knesset-laws.json';
 import {last as plenumLast,retrievedOn as plenumDate,source as plenumSource,totalSource as plenumTotalSource} from '../../data/indicators/knesset-plenum.json';
 
 import levelURL from '../../data/indicators/kinneret-level.json?url';
@@ -96,5 +98,13 @@ export const indicatorCatalog={
   license:'https://www.data.gov.il/he/terms-of-use',about:plenumTotalSource,aboutLabel:'בדיקת הסכום במקור',views:['chart','table'],
   url:plenumURL,footerNote:'ישיבות עם שעת סיום מתועדת · לפי שנת הפתיחה',
   firstYear:2004,periodLabel:'שנה',unit:'ישיבות',digits:0,defaultRange:'all',
-  metrics:[{id:'count',label:'ישיבות מליאה שתועדו במאגר'}]}
+  metrics:[{id:'count',label:'ישיבות מליאה שתועדו במאגר'}]},
+ 'knesset-laws':{label:'חוקים שפורסמו בספר החוקים',short:'חוקים בספר החוקים',icon:'chart-no-axes-combined',
+  source:'הכנסת / המאגר הפרלמנטרי (OData)',href:lawsSource,period:`${lawsFirst} · ${lawsLast}`,retrievedOn:lawsDate,last:lawsLast,
+  summary:'כמה חוקים פורסמו בכל שנה בספר החוקים? הסדרה סופרת את הרשומות שהתפרסמו מאז 1949.',
+  note:'כל רשומה שהתפרסמה בספר החוקים נספרת פעם אחת, לפי שנת הפרסום. תיקון לחוק מתפרסם כרשומה נפרדת ונספר בנפרד. שנת הפרסום אינה בהכרח שנת החקיקה, ומוצגות שנים קלנדריות מלאות בלבד. זו ספירה מתוך המאגר הפרלמנטרי, לא מדד לאיכות החקיקה ולא מספר החוקים שנחקקו בכל מושב. האתר אינו פרסום רשמי של הכנסת.',
+  license:'https://www.data.gov.il/he/terms-of-use',about:lawsTotalSource,aboutLabel:'בדיקת הסכום במקור',views:['chart','table'],
+  url:lawsURL,footerNote:'רשומות שהתפרסמו בספר החוקים · לפי שנת פרסום',
+  firstYear:1949,periodLabel:'שנה',unit:'חוקים',digits:0,defaultRange:'all',
+  rangeLabels:{'5':'5 שנים','10':'10 שנים'},metrics:[{id:'count',label:'חוקים שפורסמו בשנה'}]}
 };
