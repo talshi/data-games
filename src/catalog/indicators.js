@@ -11,6 +11,8 @@ import {last as busLast,retrievedOn as busDate,source as busSource} from '../../
 
 import plenumURL from '../../data/indicators/knesset-plenum.json?url';
 import lawsURL from '../../data/indicators/knesset-laws.json?url';
+import committeesURL from '../../data/indicators/knesset-committees.json?url';
+import {first as committeesFirst,last as committeesLast,retrievedOn as committeesDate,source as committeesSource,totalSource as committeesTotalSource} from '../../data/indicators/knesset-committees.json';
 import {first as lawsFirst,last as lawsLast,retrievedOn as lawsDate,source as lawsSource,totalSource as lawsTotalSource} from '../../data/indicators/knesset-laws.json';
 import {last as plenumLast,retrievedOn as plenumDate,source as plenumSource,totalSource as plenumTotalSource} from '../../data/indicators/knesset-plenum.json';
 
@@ -106,5 +108,13 @@ export const indicatorCatalog={
   license:'https://www.data.gov.il/he/terms-of-use',about:lawsTotalSource,aboutLabel:'בדיקת הסכום במקור',views:['chart','table'],
   url:lawsURL,footerNote:'רשומות שהתפרסמו בספר החוקים · לפי שנת פרסום',
   firstYear:1949,periodLabel:'שנה',unit:'חוקים',digits:0,defaultRange:'all',
-  rangeLabels:{'5':'5 שנים','10':'10 שנים'},metrics:[{id:'count',label:'חוקים שפורסמו בשנה'}]}
+  rangeLabels:{'5':'5 שנים','10':'10 שנים'},metrics:[{id:'count',label:'חוקים שפורסמו בשנה'}]},
+ 'knesset-committees':{label:'ישיבות ועדות הכנסת שתועדו',short:'ישיבות ועדות',icon:'chart-no-axes-combined',
+  source:'הכנסת / המאגר הפרלמנטרי (OData)',href:committeesSource,period:`${committeesFirst} · ${committeesLast}`,retrievedOn:committeesDate,last:committeesLast,
+  summary:'כמה ישיבות ועדה תועדו בכל שנה? הסדרה סופרת ישיבות שאינן מסומנות כמבוטלות, מאז 1948.',
+  note:'כל רשומת ישיבת ועדה שאינה מסומנת כמבוטלת נספרת פעם אחת, לפי תאריך הפתיחה שלה. המאגר כולל גם ישיבות שנקבעו לעתיד, והן אינן נכללות מפני שמוצגות שנים קלנדריות מלאות בלבד. מספר הוועדות, מועדי הכנסת והרכב הוועדות משתנים בין שנים, ולכן ההשוואה בין שנים היא של כמות מתועדת ולא של עומס עבודה. זו ספירה מתוך המאגר, לא מדד לפעילות חברי כנסת ולא למשך הדיון. האתר אינו פרסום רשמי של הכנסת.',
+  license:'https://www.data.gov.il/he/terms-of-use',about:committeesTotalSource,aboutLabel:'בדיקת הסכום במקור',views:['chart','table'],
+  url:committeesURL,footerNote:'ישיבות ועדה שאינן מסומנות כמבוטלות · לפי תאריך פתיחה',
+  firstYear:1948,periodLabel:'שנה',unit:'ישיבות',digits:0,defaultRange:'all',
+  rangeLabels:{'5':'5 שנים','10':'10 שנים'},metrics:[{id:'count',label:'ישיבות ועדה שתועדו בשנה'}]}
 };
