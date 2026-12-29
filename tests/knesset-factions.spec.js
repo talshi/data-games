@@ -1,0 +1,28 @@
+import {test,expect} from '@playwright/test';
+const out=process.env.FACTION_PREVIEW_DIR;
+for(const width of [1280,390])test(`factions per Knesset term at ${width}px`,async({page})=>{
+ await page.setViewportSize({width,height:900});
+ const errors=[],requests=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push(new URL(r.url()).origin));
+ await page.goto('/#catalog');
+ await page.getByRole('link',{name:'פתיחת סיעות בכל כהונת כנסת'}).click();
+ await expect(page.getByRole('heading',{name:'סיעות בכל כהונת כנסת'})).toBeVisible();
+ await expect(page.getByText('25 כהונות כנסת')).toBeVisible();
+ const chart=page.getByRole('img',{name:/גרף: סיעות בכל כהונת כנסת/});await expect(chart).toBeVisible();
+ await expect.poll(()=>chart.evaluate(c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===3&&v>0))).toBe(true);
+ await page.getByRole('button',{name:'פרטי המקור',exact:true}).click();
+ await expect(page.getByRole('link',{name:'רישיון שימוש'})).toHaveAttribute('href','https://www.data.gov.il/he/terms-of-use');
+ await expect(page.getByRole('link',{name:'בדיקת הסכום במקור'})).toHaveAttribute('href',/KNS_Faction/);
+ await page.getByRole('button',{name:'פרטי המקור',exact:true}).click();await page.mouse.move(3,85);
+ if(out)await page.screenshot({path:`${out}/faction-chart-${width}.png`,fullPage:true});
+ await page.getByRole('button',{name:'טבלה',exact:true}).click();
+ const rows=page.locator('tbody tr');
+ await expect(rows).toHaveCount(25);
+ await expect(rows.first().locator('th,td')).toHaveText(['הכנסת ה-25','16']);
+ await expect(rows.last().locator('th,td')).toHaveText(['הכנסת ה-1','14']);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
+ if(out)await page.screenshot({path:`${out}/faction-table-${width}.png`,fullPage:true});
+ await page.getByRole('button',{name:'שמירת תצוגה בלוח'}).click();
+ await page.goto('/#board');await page.reload();
+ await expect(rows).toHaveCount(25);
+ expect(requests.every(origin=>origin===new URL(page.url()).origin)).toBe(true);expect(errors).toEqual([]);
+});

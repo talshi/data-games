@@ -1,4 +1,6 @@
 import {coastCatalog} from '../catalog/coast.js';
+import {knessetFactionsCatalog} from '../catalog/knesset-factions.js';
+import {knessetFactionsDescriptor} from './knesset-factions.js';
 import {knessetLawsByTermCatalog} from '../catalog/knesset-laws-by-knesset.js';
 import {knessetLawsByTermDescriptor} from './knesset-laws-by-knesset.js';
 import {railPunctualityCatalog} from '../catalog/rail-punctuality.js';
@@ -12,7 +14,7 @@ import {israelCatalog,groups,firstYear,lastYear,namesAsset,localitiesURL} from '
 import {normalizeNames,nameId,nameMatches,searchKey,namesSeries,rankNames,selectedNameRanks,MAX_NAMES,normalizeLocalities,filterLocalities,NO_DISTRICT} from '../query/israel.js';
 import {el,icon,icoButton,icons,number,empty,pending} from './dom.js';
 
-const sourceCatalog={...israelCatalog,...indicatorCatalog,'knesset-laws-by-knesset':knessetLawsByTermCatalog,'rail-station-punctuality':railPunctualityCatalog,'ims-station-temperature':imsTemperatureCatalog,'coastal-lines':coastCatalog};
+const sourceCatalog={...israelCatalog,...indicatorCatalog,'knesset-factions':knessetFactionsCatalog,'knesset-laws-by-knesset':knessetLawsByTermCatalog,'rail-station-punctuality':railPunctualityCatalog,'ims-station-temperature':imsTemperatureCatalog,'coastal-lines':coastCatalog};
 const compare=new Intl.Collator('he');
 const cache=new Map();
 const groupById=id=>groups.find(g=>g.id===id);
@@ -108,6 +110,7 @@ function indicatorDescriptor(config){
  };
 }
 const descriptors={
+ 'knesset-factions':knessetFactionsDescriptor({load,table}),
  'knesset-laws-by-knesset':knessetLawsByTermDescriptor({load,table}),
  'rail-station-punctuality':railPunctualityDescriptor({load,table,filterField}),
  'ims-station-temperature':imsTemperatureDescriptor({load,table,filterField}),
