@@ -10,6 +10,8 @@ import busURL from '../../data/indicators/planned-bus-trips.json?url';
 import {last as busLast,retrievedOn as busDate,source as busSource} from '../../data/indicators/planned-bus-trips.json';
 
 import plenumURL from '../../data/indicators/knesset-plenum.json?url';
+import windURL from '../../data/indicators/tel-aviv-wind.json?url';
+import {first as windFirst,last as windLast,retrievedOn as windDate,source as windSource,license as windLicense,attribution as windAttribution} from '../../data/indicators/tel-aviv-wind.json';
 import lawsURL from '../../data/indicators/knesset-laws.json?url';
 import committeesURL from '../../data/indicators/knesset-committees.json?url';
 import {first as committeesFirst,last as committeesLast,retrievedOn as committeesDate,source as committeesSource,totalSource as committeesTotalSource} from '../../data/indicators/knesset-committees.json';
@@ -116,5 +118,13 @@ export const indicatorCatalog={
   license:'https://www.data.gov.il/he/terms-of-use',about:committeesTotalSource,aboutLabel:'בדיקת הסכום במקור',views:['chart','table'],
   url:committeesURL,footerNote:'ישיבות ועדה שאינן מסומנות כמבוטלות · לפי תאריך פתיחה',
   firstYear:1948,periodLabel:'שנה',unit:'ישיבות',digits:0,defaultRange:'all',
-  rangeLabels:{'5':'5 שנים','10':'10 שנים'},metrics:[{id:'count',label:'ישיבות ועדה שתועדו בשנה'}]}
+  rangeLabels:{'5':'5 שנים','10':'10 שנים'},metrics:[{id:'count',label:'ישיבות ועדה שתועדו בשנה'}]},
+ 'tel-aviv-wind':{label:'מהירות רוח יומית מקסימלית בתל אביב',short:'רוח בתל אביב',icon:'chart-no-axes-combined',
+  source:'Open-Meteo / ERA5 (Copernicus)',href:'https://open-meteo.com/',period:`${windFirst} · ${windLast}`,retrievedOn:windDate,last:windLast,
+  summary:'מהי מהירות הרוח המקסימלית הממוצעת בכל חודש באזור תל אביב?',
+  note:'נתוני ראנליזה (ERA5) של Copernicus דרך Open-Meteo, בתא המודל הקרוב לתל אביב (32.09°N, 34.78°E, גובה 17 מ׳), לא מדידה בתחנה ולא תחזית. לכל יום נלקחה מהירות הרוח המקסימלית בגובה 10 מטר, ומוצג הממוצע החודשי של הערכים היומיים. מוצגים חודשים מלאים בלבד, והחודש השוטף נשאר מחוץ לסדרה. הערכים אינם מדד לתפוצת רוח, לנזק או להתרעה.',
+  license:windLicense,about:windAttribution,aboutLabel:'רישיון וייחוס Open-Meteo',views:['chart','table'],url:windURL,
+  footerNote:'ממוצע חודשי של שיא יומי · תא מודל, לא תחנת מדידה',
+  firstYear:1990,periodLabel:'חודש',unit:'קמ״ש',digits:1,defaultRange:'5',xTickPadding:16,
+  metrics:[{id:'wind',label:'ממוצע חודשי של שיא יומי'}]}
 };

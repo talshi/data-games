@@ -1,0 +1,28 @@
+import {test,expect} from '@playwright/test';
+const out=process.env.WIND_PREVIEW_DIR;
+for(const width of [1280,390])test(`Tel Aviv wind chart and table at ${width}px`,async({page})=>{
+ await page.setViewportSize({width,height:900});
+ const errors=[],requests=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push(new URL(r.url()).origin));
+ await page.goto('/#catalog');
+ await page.getByRole('link',{name:'פתיחת מהירות רוח יומית מקסימלית בתל אביב'}).click();
+ await expect(page.getByRole('heading',{name:'מהירות רוח יומית מקסימלית בתל אביב'})).toBeVisible();
+ const chart=page.getByRole('img',{name:/גרף: מהירות רוח יומית מקסימלית/});await expect(chart).toBeVisible();
+ await expect.poll(()=>chart.evaluate(c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===3&&v>0))).toBe(true);
+ await page.getByRole('button',{name:'פרטי המקור',exact:true}).click();
+ await expect(page.getByRole('link',{name:'רישיון שימוש'})).toHaveAttribute('href','https://creativecommons.org/licenses/by/4.0/');
+ await expect(page.getByRole('link',{name:'רישיון וייחוס Open-Meteo'})).toHaveAttribute('href','https://open-meteo.com/en/license');
+ await page.getByRole('button',{name:'פרטי המקור',exact:true}).click();await page.mouse.move(3,85);
+ if(out)await page.screenshot({path:`${out}/wind-chart-${width}.png`,fullPage:true});
+ await page.getByLabel('תקופה').selectOption('all');
+ await page.getByRole('button',{name:'טבלה',exact:true}).click();
+ const rows=page.locator('tbody tr');
+ await expect(rows).toHaveCount(443);
+ await expect(rows.first().locator('th,td')).toHaveText(['2026-11','12.6 קמ״ש']);
+ await expect(rows.last().locator('th,td')).toHaveText(['1990-01','18.5 קמ״ש']);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
+ if(out)await page.screenshot({path:`${out}/wind-table-${width}.png`,fullPage:true});
+ await page.getByRole('button',{name:'שמירת תצוגה בלוח'}).click();
+ await page.goto('/#board');await page.reload();
+ await expect(rows.first().locator('th,td')).toHaveText(['2026-11','12.6 קמ״ש']);
+ expect(requests.every(origin=>origin===new URL(page.url()).origin)).toBe(true);expect(errors).toEqual([]);
+});
