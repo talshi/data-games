@@ -55,7 +55,8 @@ function save(kind,filters,view){
 }
 function remove(id){try{const list=saved.filter(x=>x.id!==id);writeSaved(list);saved=list;render();toast('התצוגה הוסרה מהלוח');}catch{toast('לא ניתן לעדכן את הלוח');}}
 function render(){
- chosen=Object.hasOwn(routes,location.hash.slice(1))?location.hash.slice(1):'catalog';
+ const hash=location.hash.slice(1),cut=hash.indexOf('?'),hashRoute=cut<0?hash:hash.slice(0,cut),hashQuery=cut<0?'':hash.slice(cut+1);
+ chosen=Object.hasOwn(routes,hashRoute)?hashRoute:'catalog';
  document.title=`${routes[chosen].label} | משחקי הדאטה`;
  updateNavigation(chosen);
  setMenu(false); active.forEach(v=>v.destroy());active=[];main.replaceChildren();
@@ -71,7 +72,7 @@ function render(){
  }else if(chosen==='compare'){
   head.querySelector('h1').textContent=compareConfig.label;
   head.append(el('p',{class:'secondary',text:'שני מקורות מהאתר על גרף אחד. כל מקור מתחיל ב־100 בתקופה המשותפת הראשונה.'}));
-  const v=compareView();active.push(v);main.append(v.element);
+  const v=compareView({query:hashQuery});active.push(v);main.append(v.element);
  }else if(chosen==='bus-comparison'){
   head.querySelector('h1').textContent=busComparisonConfig.label;
   head.append(el('p',{class:'secondary',text:'אותם 20 מפעילי אוטובוס בשני המאגרים, מינואר 2023 עד דצמבר 2025. כל קו מתחיל ב־100 בינואר 2023.'}));

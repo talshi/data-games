@@ -1,5 +1,5 @@
 import {compareConfig,compareSeries} from '../catalog/compare.js';
-import {compareRanges,normalizeCompare,compareSeriesValues} from '../query/compare.js';
+import {compareRanges,normalizeCompare,compareSeriesValues,compareCorrelation} from '../query/compare.js';
 import {el,number,empty,pending,icoButton,icons} from './dom.js';
 
 const cache=new Map();
@@ -17,8 +17,16 @@ export function compareSource(){
  return el('div',{class:'source-meta'},el('span',{text:'מקורות הנתונים של האתר'}),el('span',{class:'dot',text:'·'}),el('bdi',{text:compareConfig.period}));
 }
 
-export function compareView(){
- let filters=normalizeCompare({},compareSeries);
+const readParams=(query)=>{
+ const params=new URLSearchParams(query||'');
+ return {a:params.get('a')||undefined,b:params.get('b')||undefined,range:params.get('range')||undefined};
+};
+export function compareView(options={}){
+ let filters=normalizeCompare(readParams(options.query),compareSeries);
+ function writeParams(){
+  const query=new URLSearchParams({a:filters.a,b:filters.b,range:filters.range}).toString();
+  if(typeof history!=='undefined'&&history.replaceState)history.replaceState(null,'','#compare?'+query);
+ }
  let active=true,seq=0,chart=null,data=null;
  const output=el('div',{class:'output'});
  const caption=el('span',{class:'caption','aria-live':'polite'});
@@ -44,13 +52,13 @@ export function compareView(){
   const options=compareSeries.filter(series=>series.period===a.period);
   controls.replaceChildren(
    select('מקור ראשון',compareSeries.map(series=>[series.id,series.label]),filters.a,value=>{
-    filters=normalizeCompare({...filters,a:value},compareSeries);drawControls();update();
+    filters=normalizeCompare({...filters,a:value},compareSeries);writeParams();drawControls();update();
    }),
    select('מקור שני',options.map(series=>[series.id,series.label]),filters.b,value=>{
-    filters=normalizeCompare({...filters,b:value},compareSeries);drawControls();update();
+    filters=normalizeCompare({...filters,b:value},compareSeries);writeParams();drawControls();update();
    }),
    select('תקופה',Object.entries(compareRanges),filters.range,value=>{
-    filters=normalizeCompare({...filters,range:value},compareSeries);update();
+    filters=normalizeCompare({...filters,range:value},compareSeries);writeParams();update();
    }));
  }
  function draw(){
@@ -76,6 +84,10 @@ export function compareView(){
    el('thead',{},el('tr',{},['תקופה',a.label,a.label+' · מדד',b.label,b.label+' · מדד'].map((text,i)=>el('th',{scope:'col',class:i===0?'row-header':null,text})))),
    body)));
   output.append(table);
+  const correlation=compareCorrelation(data.rows);
+  output.append(el('p',{class:'compare-stats'},correlation===null
+   ?'לשני המדדים אין מספיק שונות משותפת כדי לחשב מתאם.'
+   :el('span',{},el('b',{text:`מתאם פירסון: ${correlation.toFixed(2)}`}),` לאורך ${number(data.rows.length)} תקופות. מתאם מתאר חפיפה בין שני המדדים, ולא סיבה ותוצאה.`)));
   icons();
  }
  async function update(){
