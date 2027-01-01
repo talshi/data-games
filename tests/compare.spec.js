@@ -26,6 +26,7 @@ for(const width of [1280,390])test(`cross-source comparison at ${width}px`,async
  await expect(newest.locator('th,td').nth(3)).toHaveText(`${fmt.format(value(aliyah,last))} רשומות`);
  if(out)await page.screenshot({path:`${out}/compare-${width}.png`,fullPage:true});
  await range.selectOption('5');
+ await expect(page).toHaveURL(/range=5/);
  await expect(page.getByText('60 תצפיות · בסיס 2021-01')).toBeVisible();
  await expect(rows).toHaveCount(60);
  await second.selectOption('tel-aviv-wind');
@@ -33,6 +34,13 @@ for(const width of [1280,390])test(`cross-source comparison at ${width}px`,async
  await first.selectOption('knesset-laws');
  await expect(second.locator('option')).toHaveCount(4);
  await expect(second).toHaveValue('knesset-plenum');
+ await expect(page.getByText(/מתאם פירסון/)).toBeVisible();
+ await page.goto('/#compare?a=knesset-laws&b=knesset-plenum&range=5');
+ await expect(page.getByLabel('מקור ראשון')).toHaveValue('knesset-laws');
+ await expect(page.getByLabel('מקור שני')).toHaveValue('knesset-plenum');
+ await expect(page.getByLabel('תקופה')).toHaveValue('5');
+ await expect(page.getByRole('img',{name:/גרף: חוקים שפורסמו בספר החוקים מול ישיבות מליאה/})).toBeVisible();
+ await expect(page.getByText(/מתאם פירסון/)).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
  expect(requests.every(origin=>origin===new URL(page.url()).origin)).toBe(true);expect(errors).toEqual([]);
 });

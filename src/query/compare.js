@@ -43,3 +43,14 @@ export function compareSeriesValues(snapshotA,itemA,snapshotB,itemB,filters){
  return {periods,base,baseA,baseB,rows:periods.map(period=>[period,a.get(period),indexA(a.get(period)),
    b.get(period),indexB(b.get(period))])};
 }
+
+export function compareCorrelation(rows){
+ const xs=rows.map(row=>row[2]),ys=rows.map(row=>row[4]);
+ const count=xs.length;
+ if(count<3)return null;
+ const meanX=xs.reduce((sum,value)=>sum+value,0)/count,meanY=ys.reduce((sum,value)=>sum+value,0)/count;
+ let sxy=0,sxx=0,syy=0;
+ for(let i=0;i<count;i++){const dx=xs[i]-meanX,dy=ys[i]-meanY;sxy+=dx*dy;sxx+=dx*dx;syy+=dy*dy;}
+ if(!(sxx>0)||!(syy>0))return null;
+ return Math.round(sxy/Math.sqrt(sxx*syy)*100)/100;
+}

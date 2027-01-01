@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {normalizeCompare,compareSeriesValues} from '../src/query/compare.js';
+import {normalizeCompare,compareSeriesValues,compareCorrelation} from '../src/query/compare.js';
 const read=name=>JSON.parse(readFileSync(new URL(`../data/indicators/${name}.json`,import.meta.url)));
 const series=[
  {id:'rain',label:'גשם',unit:'מ״מ',period:'month'},
@@ -40,4 +40,16 @@ test('incompatible or corrupt comparisons are rejected',()=>{
   {a:'rain',b:'aliyah',range:'10'});
  const annual=normalizeCompare({a:'laws',b:'aliyah'},series);
  assert.equal(annual.b,'plenum');
+});
+
+test('correlation describes direction overlap and stays silent without variance',()=>{
+ const rising={schema:1,rows:[['2020',1],['2021',2],['2022',3]]};
+ const falling={schema:1,rows:[['2020',3],['2021',2],['2022',1]]};
+ const flat={schema:1,rows:[['2020',7],['2021',7],['2022',7]]};
+ const first={id:'p',period:'year'},second={id:'q',period:'year'};
+ assert.equal(compareCorrelation(compareSeriesValues(rising,first,falling,second,{range:'all'}).rows),-1);
+ assert.equal(compareCorrelation(compareSeriesValues(rising,first,rising,second,{range:'all'}).rows),1);
+ assert.equal(compareCorrelation(compareSeriesValues(rising,first,flat,second,{range:'all'}).rows),null);
+ assert.equal(compareCorrelation(compareSeriesValues(snapshots.laws,item('laws'),snapshots.plenum,item('plenum'),{range:'all'}).rows),
+  compareCorrelation(compareSeriesValues(snapshots.laws,item('laws'),snapshots.plenum,item('plenum'),{range:'all'}).rows));
 });
